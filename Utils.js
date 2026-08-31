@@ -36,19 +36,100 @@ function writeJsonFile_(filename, data) {
   file.setContent(JSON.stringify(data, null, 2));
 }
 
-// ---------- DB המועמדים ----------
+// ---------- DB המועמדים (Google Sheets - לא JSON) ----------
+/**
+ * מעבר מ-candidates_db.json ל-Sheet בשם "מועמדים": פותר בעיות race condition/נעילה
+ * שהיו עם קובץ JSON שנדרס במלואו בכל שמירה. הממשק כלפי שאר הקוד (Code.js/WebApp.js/
+ * ScheduleConfirmations.js) לא השתנה - appendCandidateRecord_/updateCandidateRecord_/
+ * getCandidateByFileId/isFileAlreadyInDb_/getAllCandidates_ עובדים על אותו מבנה
+ * אובייקטים בדיוק כמו קודם. עמודות "מראה" (fileId/שם/טלפון/מייל/סטטוס) קיימות
+ * לנוחות עיון ישיר ב-Sheet, אבל הקוד עצמו קורא/כותב תמיד דרך עמודת recordJson -
+ * שהיא מקור האמת המלא (כולל אותם שם/טלפון/מייל, בתוך extracted).
+ */
+const CANDIDATES_SHEET_TAB_NAME = 'מועמדים';
+const CANDIDATES_SHEET_PROP_KEY = 'CANDIDATES_SHEET_ID';
+const CANDIDATES_SHEET_HEADERS = ['fileId', 'fullName', 'phone', 'email', 'סטטוס', 'processedAt', 'recordJson'];
+
+function getOrCreateCandidatesSheet_() {
+  const props = PropertiesService.getScriptProperties();
+  let sheetId = props.getProperty(CANDIDATES_SHEET_PROP_KEY);
+  let ss = null;
+
+  if (sheetId) {
+    try {
+      ss = SpreadsheetApp.openById(sheetId);
+    } catch (e) {
+      sheetId = null; // הקובץ נמחק/לא נגיש - ניצור מחדש במקום לקרוס
+    }
+  }
+
+  if (!ss) {
+    ss = SpreadsheetApp.create('candidates_db');
+    const file = DriveApp.getFileById(ss.getId());
+    DriveApp.getFolderById(CONFIG.DATA_FOLDER_ID).addFile(file);
+    DriveApp.getRootFolder().removeFile(file); // מוציאים מ-My Drive הראשי - נשאר רק בתיקיית הנתונים
+    props.setProperty(CANDIDATES_SHEET_PROP_KEY, ss.getId());
+    logInfo_('getOrCreateCandidatesSheet_', 'נוצר גיליון מועמדים חדש: ' + ss.getId());
+  }
+
+  let sheet = ss.getSheetByName(CANDIDATES_SHEET_TAB_NAME);
+  if (!sheet) {
+    sheet = ss.getSheets()[0];
+    sheet.setName(CANDIDATES_SHEET_TAB_NAME);
+  }
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(CANDIDATES_SHEET_HEADERS);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+/**
+ * מחזיר את מזהה השורה (1-based, כולל כותרת) של מועמד לפי fileId, או 1- אם לא נמצא.
+ * סורק רק את עמודת fileId (לא קורא JSON) - זול גם עם הרבה מועמדים.
+ */
+function findCandidateRowIndex_(sheet, fileId) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return -1;
+  const idColIndex = CANDIDATES_SHEET_HEADERS.indexOf('fileId') + 1;
+  const ids = sheet.getRange(2, idColIndex, lastRow - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) {
+    if (ids[i][0] === fileId) return i + 2;
+  }
+  return -1;
+}
+
+/**
+ * בונה שורת Sheet מרשומת מועמד: עמודות "מראה" לנוחות עיון + recordJson מלא (מקור האמת).
+ */
+function recordToRowValues_(record) {
+  const extracted = record.extracted || {};
+  const eligible = record.eligibility ? record.eligibility.eligible : null;
+  const statusMirror = record.noCv ? 'ללא קו״ח' : (eligible === true ? 'עבר סף' : eligible === false ? 'נדחה' : 'ממתין');
+  return [
+    record.fileId,
+    extracted.fullName || '',
+    extracted.phone || '',
+    extracted.email || '',
+    statusMirror,
+    record.processedAt || '',
+    JSON.stringify(record)
+  ];
+}
 
 /**
  * מוסיף רשומה ליומן הפעילות של מועמד - תיעוד כרונולוגי גלוי בדשבורד של כל שלב
  * (טיוטה נוצרה, נשלחה, מועמד הגיב, HR אישר וכו').
  */
 function addActivityLogEntry_(fileId, event, details, extraFields) {
-  const db = readJsonFile_(CONFIG.DB_FILENAME, []);
-  const record = db.find(function(r) { return r.fileId === fileId; });
+  const record = getCandidateByFileId(fileId);
   if (!record) return;
 
   const log = record.activityLog || [];
-  const entry = { timestamp: new Date().toISOString(), event: event, details: details || '' };
+  // actor - מי בפועל ביצע את הפעולה (ר' getActingUserEmail_ למטה). מתויג אוטומטית על
+  // כל רשומה חדשה כאן, כך שכל קריאה קיימת ל-addActivityLogEntry_ בכל הקבצים מקבלת
+  // ייחוס אמיתי בלי לגעת בכל אחת מהן בנפרד.
+  const entry = { timestamp: new Date().toISOString(), event: event, details: details || '', actor: getActingUserEmail_() };
   if (extraFields) Object.assign(entry, extraFields);
   log.push(entry);
   updateCandidateRecord_(fileId, { activityLog: log });
@@ -58,10 +139,9 @@ function appendCandidateRecord_(record) {
   const lock = LockService.getScriptLock();
   lock.tryLock(10000);
   try {
-    const db = readJsonFile_(CONFIG.DB_FILENAME, []);
-    db.push(record);
-    writeJsonFile_(CONFIG.DB_FILENAME, db);
-    return db.length - 1; // אינדקס הרשומה, לשימוש בעדכון החלטה בהמשך
+    const sheet = getOrCreateCandidatesSheet_();
+    sheet.appendRow(recordToRowValues_(record));
+    return sheet.getLastRow() - 2; // שומר על התנהגות דומה לגרסה הקודמת (אינדקס 0-based, לא כולל כותרת)
   } finally {
     lock.releaseLock();
   }
@@ -71,25 +151,237 @@ function updateCandidateRecord_(fileId, updates) {
   const lock = LockService.getScriptLock();
   lock.tryLock(10000);
   try {
-    const db = readJsonFile_(CONFIG.DB_FILENAME, []);
-    const idx = db.findIndex(r => r.fileId === fileId);
-    if (idx === -1) {
+    const sheet = getOrCreateCandidatesSheet_();
+    const rowIndex = findCandidateRowIndex_(sheet, fileId);
+    if (rowIndex === -1) {
       logError_('updateCandidateRecord_', 'רשומה לא נמצאה עבור fileId=' + fileId);
       return;
     }
-    db[idx] = Object.assign({}, db[idx], updates);
-    writeJsonFile_(CONFIG.DB_FILENAME, db);
+    const jsonColIndex = CANDIDATES_SHEET_HEADERS.indexOf('recordJson') + 1;
+    const currentRaw = sheet.getRange(rowIndex, jsonColIndex).getValue();
+    const current = JSON.parse(currentRaw);
+    const updated = Object.assign({}, current, updates);
+    sheet.getRange(rowIndex, 1, 1, CANDIDATES_SHEET_HEADERS.length).setValues([recordToRowValues_(updated)]);
   } finally {
     lock.releaseLock();
   }
 }
 
 function isFileAlreadyInDb_(fileId) {
-  const db = readJsonFile_(CONFIG.DB_FILENAME, []);
-  return db.some(r => r.fileId === fileId);
+  const sheet = getOrCreateCandidatesSheet_();
+  return findCandidateRowIndex_(sheet, fileId) !== -1;
 }
 
-// ---------- קריטריוני סף ----------
+/**
+ * מחזיר את כל המועמדים כמערך אובייקטים - מחליף את readJsonFile_(CONFIG.DB_FILENAME, [])
+ * הישן. קורא רק את עמודת recordJson (לא את כל הגיליון).
+ */
+function getAllCandidates_() {
+  const sheet = getOrCreateCandidatesSheet_();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  const jsonColIndex = CANDIDATES_SHEET_HEADERS.indexOf('recordJson') + 1;
+  const values = sheet.getRange(2, jsonColIndex, lastRow - 1, 1).getValues();
+  const records = [];
+  for (let i = 0; i < values.length; i++) {
+    const raw = values[i][0];
+    if (!raw) continue;
+    try {
+      records.push(JSON.parse(raw));
+    } catch (e) {
+      logError_('getAllCandidates_', 'רשומה פגומה בשורה ' + (i + 2) + ' - דילוג: ' + e.message);
+    }
+  }
+  return records;
+}
+
+/**
+ * מוחקת את כל שורות הנתונים (משאירה כותרת) - משמשת את resetAllData ב-Code.gs.
+ */
+function clearAllCandidates_() {
+  const sheet = getOrCreateCandidatesSheet_();
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn()).clearContent();
+}
+
+/**
+ * זמן העדכון האחרון (ms) של קובץ ה-Sheet - שימושי ל-long polling זול (ר' waitForDashboardChanges
+ * ב-WebApp.gs) בלי לקרוא את כל התוכן בכל בדיקה.
+ */
+function getCandidatesSheetLastUpdated_() {
+  const sheet = getOrCreateCandidatesSheet_();
+  return DriveApp.getFileById(sheet.getParent().getId()).getLastUpdated().getTime();
+}
+
+// ---------- זהות המשתמש הפעיל ----------
+
+/**
+ * מזהה מי בפועל מפעיל את הקוד כרגע, לצורך ייחוס פעולות (יומן פעילות, יצירת/עדכון משרה וכו').
+ * Session.getActiveUser().getEmail() מחזיר את המייל האמיתי רק כאשר יש הרשאה לכך - בפועל:
+ * כשמישהו פותח את ה-Web App בעצמו (ולא ב-"Only myself"). בהרצה דרך טריגר מתוזמן (checkNewCVs
+ * וכו') או כשההרשאה לא מספיקה - מוחזר מחרוזת ריקה, ואז מחזירים "אוטומציה" במקום.
+ */
+function getActingUserEmail_() {
+  try {
+    const email = Session.getActiveUser().getEmail();
+    return (email && email.trim()) ? email.trim() : 'אוטומציה';
+  } catch (e) {
+    return 'אוטומציה';
+  }
+}
+
+// ---------- DB המשרות (Google Sheets, אותו קובץ Spreadsheet כמו "מועמדים") ----------
+/**
+ * כל משרה פתוחה: שם/תיאור/פרסום/תנאי סף ייעודיים/פעיל-לא פעיל עם תאריכי התחלה-סיום/
+ * תיקיית Drive ייעודית (רשות) לניתוב ישיר של קו"ח. אותו דפוס בדיוק כמו "מועמדים" -
+ * עמודות "מראה" לנוחות עיון + recordJson מלא כמקור אמת.
+ */
+const JOBS_SHEET_TAB_NAME = 'משרות';
+const JOBS_SHEET_HEADERS = ['id', 'name', 'active', 'startDate', 'endDate', 'recordJson'];
+
+function getOrCreateJobsSheet_() {
+  const ss = getOrCreateCandidatesSheet_().getParent(); // אותו Spreadsheet כמו גיליון המועמדים
+  let sheet = ss.getSheetByName(JOBS_SHEET_TAB_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(JOBS_SHEET_TAB_NAME);
+  }
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(JOBS_SHEET_HEADERS);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function findJobRowIndex_(sheet, jobId) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return -1;
+  const idColIndex = JOBS_SHEET_HEADERS.indexOf('id') + 1;
+  const ids = sheet.getRange(2, idColIndex, lastRow - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) {
+    if (ids[i][0] === jobId) return i + 2;
+  }
+  return -1;
+}
+
+function jobRecordToRowValues_(job) {
+  return [
+    job.id,
+    job.name || '',
+    job.active === true,
+    job.startDate || '',
+    job.endDate || '',
+    JSON.stringify(job)
+  ];
+}
+
+function appendJobRecord_(job) {
+  const lock = LockService.getScriptLock();
+  lock.tryLock(10000);
+  try {
+    const sheet = getOrCreateJobsSheet_();
+    sheet.appendRow(jobRecordToRowValues_(job));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateJobRecord_(jobId, updates) {
+  const lock = LockService.getScriptLock();
+  lock.tryLock(10000);
+  try {
+    const sheet = getOrCreateJobsSheet_();
+    const rowIndex = findJobRowIndex_(sheet, jobId);
+    if (rowIndex === -1) {
+      logError_('updateJobRecord_', 'משרה לא נמצאה עבור id=' + jobId);
+      return null;
+    }
+    const jsonColIndex = JOBS_SHEET_HEADERS.indexOf('recordJson') + 1;
+    const current = JSON.parse(sheet.getRange(rowIndex, jsonColIndex).getValue());
+    const updated = Object.assign({}, current, updates);
+    sheet.getRange(rowIndex, 1, 1, JOBS_SHEET_HEADERS.length).setValues([jobRecordToRowValues_(updated)]);
+    return updated;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteJobRecord_(jobId) {
+  const lock = LockService.getScriptLock();
+  lock.tryLock(10000);
+  try {
+    const sheet = getOrCreateJobsSheet_();
+    const rowIndex = findJobRowIndex_(sheet, jobId);
+    if (rowIndex === -1) return false;
+    sheet.deleteRow(rowIndex);
+    return true;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getAllJobs_() {
+  const sheet = getOrCreateJobsSheet_();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  const jsonColIndex = JOBS_SHEET_HEADERS.indexOf('recordJson') + 1;
+  const values = sheet.getRange(2, jsonColIndex, lastRow - 1, 1).getValues();
+  const jobs = [];
+  for (let i = 0; i < values.length; i++) {
+    const raw = values[i][0];
+    if (!raw) continue;
+    try {
+      jobs.push(JSON.parse(raw));
+    } catch (e) {
+      logError_('getAllJobs_', 'רשומת משרה פגומה בשורה ' + (i + 2) + ' - דילוג: ' + e.message);
+    }
+  }
+  return jobs;
+}
+
+function getJobById_(jobId) {
+  if (!jobId) return null;
+  return getAllJobs_().find(function(j) { return j.id === jobId; }) || null;
+}
+
+/**
+ * "פעיל בפועל" - לא רק דגל active, גם בטווח תאריכי התחלה/סיום (אם הוגדרו). endDate
+ * כולל את כל היום שנבחר (עד 23:59:59) כדי שמשרה לא "תיסגר" כבר בבוקר של יום הסיום עצמו.
+ * זו הפונקציה שקובעת אילו משרות בכלל נכנסות לניתוב קו"ח/סיווג AI/רשימת המשרות בדשבורד
+ * כ"פתוחות עכשיו" - ה-active הגולמי נשאר בשליטת HR, אבל לא היחיד שקובע.
+ */
+function isJobEffectivelyActive_(job) {
+  if (!job || !job.active) return false;
+  const now = new Date();
+  if (job.startDate) {
+    const sd = new Date(job.startDate);
+    if (!isNaN(sd) && sd > now) return false;
+  }
+  if (job.endDate) {
+    const ed = new Date(job.endDate);
+    if (!isNaN(ed)) {
+      ed.setHours(23, 59, 59, 999);
+      if (ed < now) return false;
+    }
+  }
+  return true;
+}
+
+function getEffectivelyActiveJobs_() {
+  return getAllJobs_().filter(isJobEffectivelyActive_);
+}
+
+/**
+ * תנאי הסף לבדיקת מועמד: לפי המשרה המשויכת (jobId) אם יש לה תנאי סף מוגדרים,
+ * אחרת נופל חזרה לתנאי הסף הגלובליים/ברירת המחדל הישנים (loadCriteria_) - שימושי
+ * למועמד שלא שויך לאף משרה (למשל אין משרות פעילות כלל, או ה-AI לא מצא התאמה).
+ */
+function getJobCriteria_(jobId) {
+  const job = getJobById_(jobId);
+  if (job && job.criteria && job.criteria.length) return { criteria: job.criteria };
+  return loadCriteria_();
+}
+
+// ---------- קריטריוני סף (ברירת מחדל/גלובלית - fallback כשאין משרה משויכת) ----------
 
 const DEFAULT_CRITERIA = {
   "criteria": [
@@ -172,7 +464,8 @@ function appendLogEntry_(level, context, message) {
       timestamp: new Date().toISOString(),
       level: level,
       context: context,
-      message: String(message)
+      message: String(message),
+      actor: getActingUserEmail_() // מי בפועל הפעיל את הקוד - "אוטומציה" בהרצת טריגר מתוזמן
     });
     // שומרים רק 500 רשומות אחרונות כדי שהקובץ לא יתנפח לנצח
     const trimmed = log.length > 500 ? log.slice(log.length - 500) : log;

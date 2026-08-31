@@ -7,19 +7,23 @@
  *   Who has access: Only myself (או "Anyone within [הארגון]" אם רוצים לשתף)
  * אחרי הפריסה מקבלים URL קבוע - זה כתובת הדשבורד.
  * בכל שינוי קוד צריך "Manage deployments" -> עריכה -> גרסה חדשה כדי שהעדכון ייכנס לתוקף ב-URL הקיים.
+ *
+ * חשוב לייחוס פעולות (ר' getActingUserEmail_ ב-Utils.gs, ומופיע ביומן הפעילות ובכותרת הדשבורד):
+ * כל עוד "Who has access" מוגדר ל-"Only myself" - Session.getActiveUser().getEmail() תמיד ריק
+ * למי שאינו הבעלים, וכל פעולה תירשם בתור "אוטומציה". כדי שכל משתמש/ת יזוהו לפי חשבון ה-Gmail
+ * האמיתי שלהם - יש לשנות ל-"Anyone within [הארגון]" (או "Anyone") ולשתף להם את ה-URL.
  */
 
-/** 
 function doGet(e) {
   return HtmlService.createHtmlOutputFromFile('Dashboard')
     .setTitle('דשבורד מועמדים')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
-*/
+/**
 function doGet(e) {
   return HtmlService.createHtmlOutputFromFile('sendSMS')
-}
+}*/
 /**
  * נקרא מהקליינט (google.script.run). מחזיר את כל מה שהדשבורד צריך במכה אחת.
  */
@@ -34,7 +38,7 @@ function checkForScheduleUpdates() {
 }
 
 function getDashboardData() {
-  const db = readJsonFile_(CONFIG.DB_FILENAME, []);
+  const db = getAllCandidates_();
   const log = readJsonFile_(CONFIG.LOG_FILENAME, []);
 
   const errorFolder = DriveApp.getFolderById(CONFIG.ERROR_FOLDER_ID);
@@ -80,8 +84,14 @@ function getDashboardData() {
   // 10 שורות הלוג האחרונות בלבד - למסך "פעילות אחרונה"
   const recentLog = log.slice(-15).reverse();
 
+  // מי בפועל צופה בדשבורד עכשיו - ר' getActingUserEmail_ (Utils.gs). "אוטומציה" (בלי הרשאה
+  // אמיתית לזהות, למשל בפריסה "Only myself") מוצג כריק - לא רלוונטי להצגה למשתמש אנושי.
+  const actingEmail = getActingUserEmail_();
+
   return {
     candidates: db.slice().reverse(), // חדש למעלה
+    jobs: getAllJobs_(),
+    currentUser: { email: actingEmail === 'אוטומציה' ? '' : actingEmail },
     stats: {
       total: db.length,
       eligible: eligibleCount,
@@ -112,7 +122,7 @@ function getDashboardData() {
     },
     errorFiles: errorFiles,
     recentLog: recentLog,
-    dbModified: getOrCreateJsonFile_(CONFIG.DB_FILENAME, []).getLastUpdated().getTime(),
+    dbModified: getCandidatesSheetLastUpdated_(),
     logModified: getOrCreateJsonFile_(CONFIG.LOG_FILENAME, []).getLastUpdated().getTime(),
     generatedAt: new Date().toISOString()
   };
@@ -565,7 +575,7 @@ function formatSlotHebrew_(dateStr, timeStr) {
  * עדכון ידני של פרטי קשר שחולצו (שם/טלפון/מייל) - למקרה שה-AI טעה בחילוץ.
  * מתעד ביומן הפעילות בדיוק מה השתנה, לשקיפות מלאה.
  */
-function updateCandidateContactInfo(fileId, fullName, phone, email, phone2, email2) {
+function updateCandidateContactInfo(fileId, fullName, phone, email, phone2, email2, age, city, linkedinUrl) {
   const record = getCandidateByFileId(fileId);
   if (!record) {
     throw new Error('מועמד לא נמצא (fileId=' + fileId + ').');
@@ -578,13 +588,19 @@ function updateCandidateContactInfo(fileId, fullName, phone, email, phone2, emai
   if ((before.email || '') !== (email || '')) changes.push('מייל: "' + (before.email || '—') + '" -> "' + (email || '—') + '"');
   if ((before.phone2 || '') !== (phone2 || '')) changes.push('טלפון משני: "' + (before.phone2 || '—') + '" -> "' + (phone2 || '—') + '"');
   if ((before.email2 || '') !== (email2 || '')) changes.push('מייל משני: "' + (before.email2 || '—') + '" -> "' + (email2 || '—') + '"');
+  if ((before.age != null ? String(before.age) : '') !== (age != null && age !== '' ? String(age) : '')) changes.push('גיל: "' + (before.age != null ? before.age : '—') + '" -> "' + (age || '—') + '"');
+  if ((before.city || '') !== (city || '')) changes.push('עיר מגורים: "' + (before.city || '—') + '" -> "' + (city || '—') + '"');
+  if ((before.linkedinUrl || '') !== (linkedinUrl || '')) changes.push('לינקדאין/קישור אישי: "' + (before.linkedinUrl || '—') + '" -> "' + (linkedinUrl || '—') + '"');
 
   if (!changes.length) {
     return { ok: true, message: 'לא בוצע שינוי.' };
   }
 
   const updatedExtracted = Object.assign({}, before, {
-    fullName: fullName, phone: phone, email: email, phone2: phone2 || null, email2: email2 || null
+    fullName: fullName, phone: phone, email: email, phone2: phone2 || null, email2: email2 || null,
+    age: (age !== undefined && age !== null && age !== '') ? Number(age) : null,
+    city: city || null,
+    linkedinUrl: linkedinUrl || null
   });
   updateCandidateRecord_(fileId, { extracted: updatedExtracted });
   addActivityLogEntry_(fileId, 'contact_info_edited', 'HR עדכן/ה פרטי קשר: ' + changes.join(' | '));
@@ -670,6 +686,121 @@ function setDashboardRefreshEnabled(enabled, minutes) {
   }
   logInfo_('setDashboardRefreshEnabled', 'בדיקת Gmail+רענון דשבורד ' + (enabled ? ('הופעלה, כל ' + CONFIG.DASHBOARD_REFRESH_MINUTES + ' דק\'') : 'כובתה') + ' דרך פאנל ההגדרות.');
   return { ok: true, message: 'בדיקת Gmail + רענון דשבורד ' + (enabled ? 'הופעלה' : 'כובתה') + '.' };
+}
+
+/**
+ * שיוך/שינוי שיוך ידני של מועמד למשרה, ומיד בדיקת סף מחדש לפי תנאי המשרה שנבחרה (או
+ * תנאי הסף הכלליים אם jobId ריק) - כך שהתג "עבר סף/נדחה" תמיד עקבי עם השיוך בפועל,
+ * ולא נשאר לפי בדיקה קודמת/ברירת מחדל. מדלגת על הבדיקה מחדש עבור מועמד "ללא קו״ח"
+ * (noCv) - שם ההחלטה נשארת ביד HR בכוונה, בלי AI (ר' addManualCandidate).
+ */
+function setCandidateJob(fileId, jobId) {
+  const record = getCandidateByFileId(fileId);
+  if (!record) {
+    throw new Error('מועמד לא נמצא (fileId=' + fileId + ').');
+  }
+
+  const normalizedJobId = jobId || null;
+  const newJob = normalizedJobId ? getJobById_(normalizedJobId) : null;
+  const prevJob = record.jobId ? getJobById_(record.jobId) : null;
+  const newLabel = newJob ? newJob.name : (normalizedJobId ? 'משרה שנמחקה' : 'ללא שיוך');
+  const prevLabel = prevJob ? prevJob.name : (record.jobId ? 'משרה שנמחקה' : 'ללא שיוך');
+
+  updateCandidateRecord_(fileId, { jobId: normalizedJobId, jobMatchReason: 'שויך/שונה ידנית ע"י HR' });
+
+  let eligibility = record.eligibility;
+  let recheckedNote = '';
+  if (!record.noCv) {
+    try {
+      const criteria = getJobCriteria_(normalizedJobId);
+      const eligibilityRaw = callGemini_([{ text: buildEligibilityInstruction_(record.extracted, criteria) }]);
+      eligibility = safeParseJson_(eligibilityRaw, 'eligibility-manual-job-change');
+      updateCandidateRecord_(fileId, { eligibility: eligibility });
+      recheckedNote = ' (בדיקת סף עודכנה בהתאם)';
+    } catch (err) {
+      logError_('setCandidateJob', 'כשל בבדיקת סף מחדש עבור fileId=' + fileId + ' אחרי שינוי שיוך: ' + err.message);
+      recheckedNote = ' (בדיקת סף לא עודכנה - שגיאה, ר\' לוג)';
+    }
+  }
+
+  addActivityLogEntry_(fileId, 'job_reassigned', 'שיוך למשרה שונה ידנית: "' + prevLabel + '" -> "' + newLabel + '"' + recheckedNote);
+  logInfo_('setCandidateJob', 'שיוך משרה שונה ידנית עבור fileId=' + fileId + ': ' + prevLabel + ' -> ' + newLabel);
+
+  return { ok: true, jobId: normalizedJobId, eligibility: eligibility, message: 'השיוך עודכן ל"' + newLabel + '".' + recheckedNote };
+}
+
+// ================= משרות (Positions) =================
+
+/** מחזירה את כל המשרות (פעילות ולא פעילות) - לשימוש פאנל "💼 משרות" בדשבורד. */
+function getJobs() {
+  return getAllJobs_();
+}
+
+/**
+ * יוצרת משרה חדשה. jobData: { name, description, published, publishedWhere, publishedText,
+ * active, startDate, endDate, criteria: [{id,description}], createFolder (bool), folderId (רשות) }.
+ * createFolder=true יוצר תיקיית Drive ייעודית *בתוך* תיקיית הקליטה הראשית (SOURCE_FOLDER_ID) -
+ * כך checkNewCVs (שלא סורק תת-תיקיות בתיקיית הקליטה) לא מכפיל עיבוד של קבצים שבתוכה,
+ * וקו"ח שיגיעו לשם ינותבו ישירות למשרה הזו בלי צורך בסיווג AI.
+ */
+function createJob(jobData) {
+  if (!jobData || !jobData.name || !jobData.name.trim()) {
+    throw new Error('יש להזין שם משרה.');
+  }
+
+  const job = {
+    id: 'job_' + Utilities.getUuid(),
+    name: jobData.name.trim(),
+    description: jobData.description || '',
+    published: !!jobData.published,
+    publishedWhere: jobData.publishedWhere || '',
+    publishedText: jobData.publishedText || '',
+    active: jobData.active !== false,
+    startDate: jobData.startDate || '',
+    endDate: jobData.endDate || '',
+    criteria: Array.isArray(jobData.criteria) ? jobData.criteria : [],
+    folderId: '',
+    createdAt: new Date().toISOString(),
+    createdBy: getActingUserEmail_()
+  };
+
+  if (jobData.createFolder) {
+    try {
+      const folder = DriveApp.getFolderById(CONFIG.SOURCE_FOLDER_ID).createFolder('קו״ח - ' + job.name);
+      job.folderId = folder.getId();
+    } catch (err) {
+      logError_('createJob', 'כשל ביצירת תיקייה ייעודית למשרה "' + job.name + '": ' + err.message);
+    }
+  } else if (jobData.folderId) {
+    job.folderId = String(jobData.folderId).trim();
+  }
+
+  appendJobRecord_(job);
+  logInfo_('createJob', 'משרה חדשה נוצרה: "' + job.name + '".');
+  return { ok: true, job: job };
+}
+
+/** מעדכנת משרה קיימת - updates הוא אובייקט חלקי (רק השדות שהשתנו). */
+function updateJob(jobId, updates) {
+  if (!jobId) throw new Error('חסר מזהה משרה.');
+  const updated = updateJobRecord_(jobId, updates || {});
+  if (!updated) throw new Error('משרה לא נמצאה.');
+  logInfo_('updateJob', 'משרה עודכנה: "' + updated.name + '".');
+  return { ok: true, job: updated };
+}
+
+/** הפעלה/כיבוי מהיר של משרה (הכפתור בפאנל הרשימה, בלי לפתוח את טופס העריכה המלא). */
+function setJobActive(jobId, active) {
+  return updateJob(jobId, { active: !!active });
+}
+
+/** מחיקת משרה לחלוטין. מועמדים שכבר שויכו אליה שומרים jobId שיצביע ל"משרה שנמחקה" בתצוגה. */
+function deleteJob(jobId) {
+  const job = getJobById_(jobId);
+  const removed = deleteJobRecord_(jobId);
+  if (!removed) throw new Error('משרה לא נמצאה.');
+  logInfo_('deleteJob', 'משרה נמחקה: "' + (job ? job.name : jobId) + '".');
+  return { ok: true };
 }
 
 function getSettings() {
@@ -807,7 +938,7 @@ function triggerImmediateProcessing() {
  * יוצר רשומת "קובץ" קטנה (טקסט) ב-Drive לצורך עקביות (fileId, קישור פתיחה) ורשומת DB
  * עם eligible=true אוטומטית - כי HR הכניס את הפרטים ידנית, זו כבר בחירה מודעת.
  */
-function addManualCandidate(fullName, phone, email, phone2, email2) {
+function addManualCandidate(fullName, phone, email, phone2, email2, age, city, linkedinUrl) {
   if (!fullName || !fullName.trim()) {
     throw new Error('יש להזין שם מלא.');
   }
@@ -841,6 +972,9 @@ function addManualCandidate(fullName, phone, email, phone2, email2) {
       email: email || null,
       phone2: phone2 || null,
       email2: email2 || null,
+      age: (age !== undefined && age !== null && age !== '') ? Number(age) : null,
+      city: city || null,
+      linkedinUrl: linkedinUrl || null,
       yearsOfEducation: null,
       languages: [],
       computerSkills: '',
@@ -954,7 +1088,10 @@ function attachCvFile(fileId, base64Data, mimeType, fileName) {
       computerSkills: fresh.computerSkills,
       yearsOfEducation: fresh.yearsOfEducation,
       phone2: before.phone2 || fresh.phone2 || null,
-      email2: before.email2 || fresh.email2 || null
+      email2: before.email2 || fresh.email2 || null,
+      age: before.age != null ? before.age : (fresh.age != null ? Number(fresh.age) : null),
+      city: before.city || fresh.city || null,
+      linkedinUrl: before.linkedinUrl || fresh.linkedinUrl || null
     });
     updateCandidateRecord_(fileId, { extracted: mergedExtracted });
     logInfo_('attachCvFile', 'שדות פרטי קורות חיים מולאו מהקובץ שצורף (שם/טלפון/מייל ראשיים לא נגעו בהם).');
@@ -1018,7 +1155,7 @@ function updateCallOutcome(fileId, decision, note) {
  * בודק רק metadata (זמן עדכון קובץ) - זול, לא קורא/מפרסר את כל ה-JSON בכל בדיקה.
  */
 function waitForDashboardChanges(knownDbModifiedMs, knownLogModifiedMs) {
-  const dbFile = getOrCreateJsonFile_(CONFIG.DB_FILENAME, []);
+  const dbFile = DriveApp.getFileById(getOrCreateCandidatesSheet_().getParent().getId());
   const logFile = getOrCreateJsonFile_(CONFIG.LOG_FILENAME, []);
 
   const maxWaitMs = 4 * 60 * 1000; // 4 דקות - שולי ביטחון מתחת למגבלת 6 הדקות
@@ -1040,6 +1177,15 @@ function waitForDashboardChanges(knownDbModifiedMs, knownLogModifiedMs) {
 }
 
 function getCandidateByFileId(fileId) {
-  const db = readJsonFile_(CONFIG.DB_FILENAME, []);
-  return db.find(r => r.fileId === fileId) || null;
+  const sheet = getOrCreateCandidatesSheet_();
+  const rowIndex = findCandidateRowIndex_(sheet, fileId);
+  if (rowIndex === -1) return null;
+  const jsonColIndex = CANDIDATES_SHEET_HEADERS.indexOf('recordJson') + 1;
+  const raw = sheet.getRange(rowIndex, jsonColIndex).getValue();
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    logError_('getCandidateByFileId', 'רשומה פגומה עבור fileId=' + fileId + ': ' + e.message);
+    return null;
+  }
 }

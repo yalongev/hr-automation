@@ -36,7 +36,7 @@
   .wrap{ max-width: 1180px; margin: 0 auto; }
 
   .topbar{
-    display:flex; align-items:center; margin-bottom: 22px; flex-wrap: wrap; gap:16px;
+    display:flex; align-items:stretch; margin-bottom: 22px; flex-wrap: wrap; gap:16px;
     background:var(--card-bg); border:1px solid var(--border); border-radius:14px;
     padding:18px 20px; box-shadow: var(--shadow);
   }
@@ -45,35 +45,43 @@
 
   /* טור ימין (ראשון ב-DOM) - שני מלבנים נפרדים, בלי חפיפה בכלל:
      קוביית לוגו גדולה למעלה, מלבן קטן עם טקסט הכותרת מתחתיה */
-  .topbar-title-col{ flex-shrink:0; display:flex; flex-direction:column; gap:8px; min-width:170px; }
+  .topbar-title-col{
+    flex-shrink:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:6px; min-width:250px;
+    background:var(--card-bg); border:1px solid var(--border); border-radius:12px; padding:10px 18px;
+  }
   .topbar-logo-box{
-    width:170px; height:90px; background:var(--bg); border:1px solid var(--border);
-    border-radius:10px; display:flex; align-items:center; justify-content:center;
-    padding:8px; overflow:hidden;
+    width:220px; height:130px; background:transparent; border:none;
+    border-radius:0; display:flex; align-items:center; justify-content:center;
+    padding:0; overflow:hidden;
   }
   .topbar-logo-box img{ max-width:100%; max-height:100%; object-fit:contain; }
   .topbar-title-box{
-    background:var(--bg); border:1px solid var(--border); border-radius:8px;
-    padding:8px 12px; text-align:center;
+    background:transparent; border:none;
+    padding:0; text-align:center;
   }
 
   /* אמצע - פאנל "הודעות מערכת": נדבק לכפתורים (משמאל), פחות מחצי הרוחב, תווית
      קבועה בימין הפאנל + כל ההודעות זזות ברצף (מרקיז) בשאר הרוחב. גובה טבעי
      (לא stretch) - כדי שלא "יתמתח" לגובה עמודת הכפתורים עם טקסט תקוע למטה */
   .topbar-messages-col{
-    flex:0 1 34%; max-width:34%; min-width:180px; margin-right:auto;
-    background:var(--bg); border:1px solid var(--border); border-radius:10px;
-    padding:10px 14px; display:flex; align-items:center; gap:10px;
+    flex:0 1 22%; max-width:22%; min-width:160px; margin-right:auto;
+    background:transparent; border:1px solid var(--border); border-radius:12px;
+    padding:10px 14px; display:flex; flex-direction:column; align-items:stretch; gap:6px;
   }
-  .topbar-messages-title{ flex-shrink:0; font-size:12px; font-weight:700; color:var(--muted); }
-  .topbar-ticker-track{ flex:1; min-width:0; overflow:hidden; white-space:nowrap; }
+  .topbar-messages-title{ flex-shrink:0; font-size:12px; font-weight:700; color:var(--muted); text-align:center; }
+  .topbar-ticker-track{ flex:1; min-height:0; overflow:hidden; }
   .topbar-ticker-content{
-    display:inline-block; white-space:nowrap; font-size:13px; font-weight:600; color:var(--ink);
+    display:flex; flex-direction:column;
     animation: topbar-ticker-scroll 18s linear infinite;
   }
+  .topbar-ticker-content > div{
+    height:19px; line-height:19px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    font-size:13px; font-weight:600; color:var(--ink);
+  }
   @keyframes topbar-ticker-scroll{
-    from{ transform: translateX(100%); }
-    to{ transform: translateX(-100%); }
+    from{ transform: translateY(0); }
+    to{ transform: translateY(-50%); }
   }
 
   /* טור שמאל (אחרון ב-DOM = שמאל ב-RTL) - כפתורי הפעולה, מוערמים אנכית */
@@ -587,6 +595,7 @@
           <span id="companyNameSpan" style="font-size:12px; font-weight:600; color:var(--brand);"></span>
         </div>
         <h1>דשבורד קליטת מועמדים</h1>
+        <div id="currentUserLine" style="font-size:11px; color:var(--muted); margin-top:2px; display:none;"></div>
       </div>
     </div>
     <div class="topbar-messages-col">
@@ -597,6 +606,7 @@
     </div>
     <div class="topbar-buttons-stack">
       <button class="btn btn-primary" id="addCandidateBtn">➕ הוסף מועמד</button>
+      <button class="btn" id="jobsBtn">💼 משרות</button>
       <button class="btn" id="settingsBtn">⚙ הגדרות</button>
       <button class="btn" id="refreshBtn">🔄 רענון</button>
       <div id="automationStatusChips" style="display:flex; flex-direction:column; gap:8px;"></div>
@@ -614,6 +624,9 @@
           <option value="true">עברו סף</option>
           <option value="false">נדחו</option>
           <option value="pending">ממתינים לבדיקה</option>
+        </select>
+        <select class="search" id="jobFilter" onchange="renderTable()" style="min-width:150px;">
+          <option value="all">כל המשרות</option>
         </select>
         <input class="search" id="searchInput" placeholder="חיפוש לפי שם / טלפון / מייל..." oninput="renderTable()">
         <div style="position:relative;">
@@ -687,6 +700,20 @@
           <label>מייל משני (רשות)</label>
           <input type="email" id="manualAddEmail2" placeholder="name@example.com">
         </div>
+      </div>
+      <div class="settings-grid">
+        <div class="field-group">
+          <label>גיל (רשות)</label>
+          <input type="number" id="manualAddAge" min="0" max="120">
+        </div>
+        <div class="field-group">
+          <label>עיר מגורים (רשות)</label>
+          <input type="text" id="manualAddCity" placeholder="לדוגמה: תל אביב">
+        </div>
+      </div>
+      <div class="field-group">
+        <label>לינקדאין / קישור אישי (רשות)</label>
+        <input type="url" id="manualAddLinkedin" placeholder="https://linkedin.com/in/...">
       </div>
       <p class="field-hint">שים לב: מועמד שמוזן ידנית (בלי קובץ) מסומן כ"ללא קו״ח" - לא "עבר סף" אוטומטית. אפשר לצרף קובץ בהמשך, או להחליט ידנית.</p>
     </div>
@@ -848,7 +875,8 @@
       </div>
 
       <div class="settings-section">
-        <h4>תנאי סף</h4>
+        <h4>תנאי סף - ברירת מחדל</h4>
+        <p class="field-hint" style="margin:0 0 8px;">משמשים רק מועמד/ת שלא שויכ/ה לאף משרה ספציפית. לתנאי סף לפי משרה - ר' 💼 משרות.</p>
         <div id="criteriaEditorWrap"></div>
         <button class="btn btn-sm" id="addCriterionBtn">+ הוסף תנאי</button>
       </div>
@@ -892,6 +920,96 @@
     <div class="modal-foot">
       <button class="btn" id="settingsCancelBtn">ביטול</button>
       <button class="btn btn-primary" id="settingsSaveBtn">שמור הגדרות</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="jobsOverlay">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head">
+      <h3>💼 ניהול משרות</h3>
+      <button class="modal-close" id="jobsCloseBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="jobsListWrap"><div class="loading">טוען משרות...</div></div>
+
+      <div style="margin-top:16px; padding-top:16px; border-top:1px dashed var(--border);">
+        <button class="btn btn-sm" id="jobsAddNewBtn" type="button">+ הוספת משרה חדשה</button>
+      </div>
+
+      <div id="jobFormWrap" style="display:none; margin-top:16px; padding-top:16px; border-top:1px dashed var(--border);">
+        <input type="hidden" id="jobFormId">
+        <h4 id="jobFormTitle" style="margin:0 0 12px;">משרה חדשה</h4>
+
+        <div class="field-group">
+          <label>שם המשרה *</label>
+          <input type="text" id="jobFormName" placeholder="לדוגמה: נציג/ת שירות">
+        </div>
+        <div class="field-group">
+          <label>תיאור המשרה</label>
+          <textarea id="jobFormDescription" placeholder="תיאור קצר - משמש גם את ה-AI לסיווג קו&quot;ח לא ממוינים אליה" style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-family:inherit; font-size:13.5px; min-height:60px;"></textarea>
+        </div>
+        <div class="settings-grid">
+          <div class="field-group">
+            <label>תאריך התחלה</label>
+            <input type="date" id="jobFormStartDate">
+          </div>
+          <div class="field-group">
+            <label>תאריך סיום (רשות - אחריו המשרה תיסגר אוטומטית)</label>
+            <input type="date" id="jobFormEndDate">
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; margin:6px 0 16px;">
+          <label class="toggle-switch">
+            <input type="checkbox" id="jobFormActive" checked>
+            <span class="toggle-slider"></span>
+          </label>
+          <span style="font-size:13.5px;">משרה פעילה</span>
+        </div>
+
+        <div class="settings-section">
+          <h4>פרסום</h4>
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+            <label class="toggle-switch">
+              <input type="checkbox" id="jobFormPublished">
+              <span class="toggle-slider"></span>
+            </label>
+            <span style="font-size:13.5px;">המשרה פורסמה</span>
+          </div>
+          <div class="field-group">
+            <label>איפה פורסמה</label>
+            <input type="text" id="jobFormPublishedWhere" placeholder="לדוגמה: לינקדאין, אתר החברה">
+          </div>
+          <div class="field-group">
+            <label>מלל הפרסום</label>
+            <textarea id="jobFormPublishedText" placeholder="הטקסט שפורסם בפועל" style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-family:inherit; font-size:13.5px; min-height:60px;"></textarea>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4>תנאי סף למשרה זו</h4>
+          <p class="field-hint" style="margin:0 0 8px;">אם לא יוגדר כאן אף תנאי - יעשה שימוש בתנאי הסף הכלליים (⚙ הגדרות).</p>
+          <div id="jobCriteriaEditorWrap"></div>
+          <button class="btn btn-sm" id="jobAddCriterionBtn" type="button">+ הוסף תנאי</button>
+        </div>
+
+        <div class="settings-section">
+          <h4>ניתוב קורות חיים</h4>
+          <div id="jobFolderExistingLine" class="field-hint" style="display:none; margin-bottom:8px;"></div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <label class="toggle-switch">
+              <input type="checkbox" id="jobFormCreateFolder">
+              <span class="toggle-slider"></span>
+            </label>
+            <span style="font-size:13.5px;">צור תיקיית Drive ייעודית למשרה זו (קו"ח שיגיעו ישירות אליה ינותבו למשרה בלי סיווג AI)</span>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:16px;">
+          <button class="btn" id="jobFormCancelBtn" type="button">ביטול</button>
+          <button class="btn btn-primary" id="jobFormSaveBtn" type="button">שמור משרה</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -1601,12 +1719,37 @@ function renderAll(){
     setFavicon_(branding.companyFaviconUrl);
   }
 
+  const userLine = document.getElementById('currentUserLine');
+  if (DATA.currentUser && DATA.currentUser.email) {
+    userLine.textContent = 'מחובר/ת כ-' + DATA.currentUser.email;
+    userLine.style.display = '';
+  } else {
+    userLine.style.display = 'none';
+  }
+
+  renderJobFilterOptions_();
+
   const pct = DATA.stats.total > 0 ? Math.round((DATA.stats.eligible / DATA.stats.total) * 100) : 0;
   renderTopbarMessages_(pct);
 
   renderTable();
   renderErrors();
   renderLog();
+}
+
+/** בונה מחדש את רשימת המשרות בפילטר לפי DATA.jobs הנוכחי, תוך שמירה על הבחירה הקיימת. */
+function renderJobFilterOptions_(){
+  const sel = document.getElementById('jobFilter');
+  const prevValue = sel.value || 'all';
+  const jobs = DATA.jobs || [];
+  let html = '<option value="all">כל המשרות</option>' +
+    '<option value="none">ללא שיוך משרה</option>';
+  jobs.forEach(function(j){
+    html += '<option value="' + escapeHtml(j.id) + '">' + escapeHtml(j.name) + (j.active ? '' : ' (לא פעילה)') + '</option>';
+  });
+  sel.innerHTML = html;
+  const stillExists = Array.prototype.some.call(sel.options, function(o){ return o.value === prevValue; });
+  sel.value = stillExists ? prevValue : 'all';
 }
 
 /**
@@ -1624,7 +1767,10 @@ function renderTopbarMessages_(pct){
     'ממתין/שגיאה: ' + s.pending + '/' + s.errors,
     'אחוז עוברי סף: ' + pct + '%'
   ];
-  document.getElementById('topbarTickerContent').textContent = items.join('   •   ');
+  // כל הודעה בשורה (div) נפרדת, והרשימה כפולה (מוצגת פעמיים ברצף) - כדי שה-
+  // אנימציה (translateY 0 -> 50%-) תסתובב בלי קפיצה/פער, בדיוק כמו רצועת RSS.
+  const rowsHtml = items.map(function(t){ return '<div>' + escapeHtml(t) + '</div>'; }).join('');
+  document.getElementById('topbarTickerContent').innerHTML = rowsHtml + rowsHtml;
 }
 
 function renderSystemBanners_(){
@@ -1698,12 +1844,39 @@ function createTbodyFromHtml_(tbodyHtmlString){
 /**
  * בונה את ה-HTML המלא (עטוף ב-tbody משלו) עבור מועמד בודד - סרגל+שורה+פרטים+מרווח.
  */
+/** שם המשרה המשויכת למועמד, לתגית קטנה בשורה - "" אם אין שיוך, "משרה שנמחקה" אם ה-jobId לא נמצא יותר. */
+function jobNameById_(jobId){
+  if (!jobId) return '';
+  const job = (DATA.jobs || []).find(function(j){ return j.id === jobId; });
+  return job ? job.name : 'משרה שנמחקה';
+}
+
+function renderJobBadge_(jobId){
+  if (!jobId) return '';
+  return '<span class="badge" style="background:#eef2ff; color:var(--brand);">💼 ' + escapeHtml(jobNameById_(jobId)) + '</span>';
+}
+
+/** בונה <option> לכל משרה (+ "ללא שיוך"), עם selectedJobId מסומן - לתיבת השיוך הידני בפרטי מועמד. */
+function buildJobOptionsHtml_(selectedJobId){
+  const jobs = DATA.jobs || [];
+  let html = '<option value=""' + (!selectedJobId ? ' selected' : '') + '>⚪ ללא שיוך</option>';
+  jobs.forEach(function(j){
+    html += '<option value="' + escapeHtml(j.id) + '"' + (selectedJobId === j.id ? ' selected' : '') + '>💼 ' +
+      escapeHtml(j.name) + (j.active ? '' : ' (לא פעילה)') + '</option>';
+  });
+  if (selectedJobId && !jobs.some(function(j){ return j.id === selectedJobId; })) {
+    html += '<option value="' + escapeHtml(selectedJobId) + '" selected>💼 משרה שנמחקה</option>';
+  }
+  return html;
+}
+
 function buildCandidateGroupHtml_(c, elig, isChecking, justUpdated){
   const e = c.extracted || {};
   let badge = '<span class="badge badge-warn">ממתין לבדיקת סף</span>';
   if (c.noCv) badge = '<span class="badge" style="background:#f1f2f4; color:var(--muted);" title="לא צורף קובץ קו&quot;ח - דורש החלטה ידנית">⚪ ללא קו״ח</span>';
   else if (elig && elig.eligible === true) badge = '<span class="badge badge-ok" title="' + escapeHtml(elig.overallReason || '') + '">עבר סף</span>';
   else if (elig && elig.eligible === false) badge = '<span class="badge badge-bad" title="' + escapeHtml(elig.overallReason || '') + '">נדחה</span>';
+  const jobBadge = renderJobBadge_(c.jobId);
 
   const rowFlashClass = justUpdated ? ' row-flash-update' : '';
   let statusExtras = '';
@@ -1729,7 +1902,7 @@ function buildCandidateGroupHtml_(c, elig, isChecking, justUpdated){
     '</div></td>' +
     '<td data-label="תאריך עיבוד">' + formatDateTime(c.processedAt) + '</td>' +
     '<td data-label="פעילות אחרונה">' + formatDateTime(getLastActivityDate_(c)) + '</td>' +
-    '<td data-label="מצב"><div class="status-line">' + badge + statusExtras + '</div>' + renderActionCell_(c, elig) + '</td>' +
+    '<td data-label="מצב"><div class="status-line">' + badge + jobBadge + statusExtras + '</div>' + renderActionCell_(c, elig) + '</td>' +
     '</tr>' +
     '<tr class="detail-row" id="detail-' + escapeHtml(c.fileId) + '">' +
       '<td colspan="5"><div class="detail-inner">' + buildDetailContent_(c) + '</div></td>' +
@@ -1751,6 +1924,7 @@ function renderTable(){
 
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
   const eligFilter = document.getElementById('eligibilityFilter').value;
+  const jobFilterVal = document.getElementById('jobFilter').value;
 
   let rows = DATA.candidates.filter(function(c){
     if (q) {
@@ -1761,6 +1935,8 @@ function renderTable(){
     if (eligFilter === 'true' && !(c.eligibility && c.eligibility.eligible === true)) return false;
     if (eligFilter === 'false' && !(c.eligibility && c.eligibility.eligible === false)) return false;
     if (eligFilter === 'pending' && c.eligibility) return false;
+    if (jobFilterVal === 'none' && c.jobId) return false;
+    if (jobFilterVal !== 'all' && jobFilterVal !== 'none' && c.jobId !== jobFilterVal) return false;
     return true;
   });
 
@@ -1896,11 +2072,12 @@ function buildDetailContent_(c){
         calendar_draft_candidate: '📅', calendar_draft_caller: '📅',
         hr_override_rejection: '⏭️', schedule_overwritten: '♻️',
         caller_draft_resent: '✉️', rejection_draft_created: '❌', contact_info_edited: '✏️',
-        call_outcome_updated: '📋', hr_journal: '💬', cv_attached: '📎'
+        call_outcome_updated: '📋', hr_journal: '💬', cv_attached: '📎', job_reassigned: '💼'
       };
       const icon = iconMap[a.event] || '•';
+      const actorTag = a.actor ? ' <span class="basis-tag">👤 ' + escapeHtml(a.actor) + '</span>' : '';
       html += '<li>' + icon + ' <span class="activity-time">' + formatDateTime(a.timestamp) + '</span> - ' + escapeHtml(a.details || a.event) +
-        (a.followUpAt ? ' <span class="basis-tag">⏰ תזכורת: ' + formatDateTime(a.followUpAt) + '</span>' : '') + '</li>';
+        actorTag + (a.followUpAt ? ' <span class="basis-tag">⏰ תזכורת: ' + formatDateTime(a.followUpAt) + '</span>' : '') + '</li>';
     });
     html += '</ul>';
   } else {
@@ -1918,6 +2095,10 @@ function buildDetailContent_(c){
     '<span class="contact-view-label">מייל:</span><span class="contact-view-val">' + escapeHtml(e.email || '—') + '</span>' +
     '<span class="contact-view-label">טלפון משני:</span><span class="contact-view-val">' + escapeHtml(e.phone2 || '—') + '</span>' +
     '<span class="contact-view-label">מייל משני:</span><span class="contact-view-val">' + escapeHtml(e.email2 || '—') + '</span>' +
+    '<span class="contact-view-label">גיל:</span><span class="contact-view-val">' + escapeHtml(e.age != null ? e.age : '—') + '</span>' +
+    '<span class="contact-view-label">עיר מגורים:</span><span class="contact-view-val">' + escapeHtml(e.city || '—') + '</span>' +
+    '<span class="contact-view-label">לינקדאין:</span><span class="contact-view-val">' +
+      (e.linkedinUrl ? '<a href="' + escapeHtml(e.linkedinUrl) + '" target="_blank" rel="noopener">' + escapeHtml(e.linkedinUrl) + '</a>' : '—') + '</span>' +
     '</div>' +
     '<div class="contact-edit-row" style="display:none;">' +
     '<span class="contact-actions-slot">' +
@@ -1929,10 +2110,24 @@ function buildDetailContent_(c){
     '<input type="email" class="contact-edit-email" value="' + escapeHtml(e.email || '') + '" placeholder="מייל">' +
     '<input type="tel" class="contact-edit-phone2" value="' + escapeHtml(e.phone2 || '') + '" placeholder="טלפון משני">' +
     '<input type="email" class="contact-edit-email2" value="' + escapeHtml(e.email2 || '') + '" placeholder="מייל משני">' +
+    '<input type="number" class="contact-edit-age" value="' + escapeHtml(e.age != null ? e.age : '') + '" placeholder="גיל" min="0" max="120">' +
+    '<input type="text" class="contact-edit-city" value="' + escapeHtml(e.city || '') + '" placeholder="עיר מגורים">' +
+    '<input type="url" class="contact-edit-linkedin" value="' + escapeHtml(e.linkedinUrl || '') + '" placeholder="לינקדאין / קישור אישי">' +
     '</div>' +
     '</div></div>';
 
-  // ---- 3. פרטי קורות חיים ----
+  // ---- 3. שיוך למשרה - עריכה ידנית (בחירה/שינוי) + נימוק ה-AI לשיוך האחרון (או לאי-שיוך) ----
+  // שינוי שיוך מריץ מיד בדיקת סף מחדש לפי תנאי המשרה שנבחרה (ר' setCandidateJob ב-WebApp.gs) -
+  // כדי שהתג "עבר סף/נדחה" תמיד יהיה עקבי עם השיוך בפועל, לא עם ברירת מחדל ישנה.
+  html += '<div class="detail-section"><h4>שיוך למשרה</h4>' +
+    '<div class="job-assign-row" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+    '<select class="job-assign-select" data-fileid="' + escapeHtml(c.fileId) + '">' + buildJobOptionsHtml_(c.jobId) + '</select>' +
+    '<button type="button" class="btn btn-sm job-assign-save-btn" data-fileid="' + escapeHtml(c.fileId) + '">שמור שיוך</button>' +
+    '</div>' +
+    (c.jobMatchReason ? '<div class="overall-reason" style="margin-top:8px;">' + escapeHtml(c.jobMatchReason) + '</div>' : '') +
+    '</div>';
+
+  // ---- 4. פרטי קורות חיים ----
   html += '<div class="detail-section"><h4>פרטי קורות חיים</h4><div class="detail-grid">' +
     '<div><b>השכלה:</b> ' + escapeHtml(e.education || '—') + '</div>' +
     '<div><b>שנות ניסיון:</b> ' + escapeHtml(e.yearsExperience != null ? e.yearsExperience : '—') + '</div>' +
@@ -1942,7 +2137,7 @@ function buildDetailContent_(c){
     '<div><b>שנות לימוד:</b> ' + escapeHtml(e.yearsOfEducation != null ? e.yearsOfEducation : '—') + '</div>' +
     '</div></div>';
 
-  // ---- 4. פירוט בדיקת תנאי סף ----
+  // ---- 5. פירוט בדיקת תנאי סף ----
   if (elig && elig.perCriterion) {
     html += '<div class="detail-section"><h4>פירוט בדיקת תנאי סף</h4><ul class="criteria-list">';
     elig.perCriterion.forEach(function(pc){
@@ -2179,9 +2374,10 @@ function renderLog(){
     return;
   }
   list.innerHTML = DATA.recentLog.map(function(l){
+    const actorTag = (l.actor && l.actor !== 'אוטומציה') ? ' <span class="basis-tag">👤 ' + escapeHtml(l.actor) + '</span>' : '';
     return '<li><span class="log-dot ' + l.level + '"></span>' +
       '<span class="log-time">' + formatDateTime(l.timestamp) + '</span>' +
-      '<span>' + escapeHtml(l.message) + '</span></li>';
+      '<span>' + escapeHtml(l.message) + actorTag + '</span></li>';
   }).join('');
 }
 
@@ -2353,6 +2549,10 @@ document.getElementById('tableWrap').addEventListener('click', function(e){
     const email = container.querySelector('.contact-edit-email').value.trim();
     const phone2 = container.querySelector('.contact-edit-phone2').value.trim();
     const email2 = container.querySelector('.contact-edit-email2').value.trim();
+    const ageVal = container.querySelector('.contact-edit-age').value.trim();
+    const age = ageVal ? Number(ageVal) : null;
+    const city = container.querySelector('.contact-edit-city').value.trim();
+    const linkedinUrl = container.querySelector('.contact-edit-linkedin').value.trim();
 
     // עדכון אופטימי - מציגים מיד, לא מחכים לשרת (בדיוק כמו ביומן פעילות)
     const candidate = (DATA.candidates || []).find(function(c){ return c.fileId === fileId; });
@@ -2363,6 +2563,9 @@ document.getElementById('tableWrap').addEventListener('click', function(e){
       candidate.extracted.email = email;
       candidate.extracted.phone2 = phone2 || null;
       candidate.extracted.email2 = email2 || null;
+      candidate.extracted.age = age;
+      candidate.extracted.city = city || null;
+      candidate.extracted.linkedinUrl = linkedinUrl || null;
       renderTable(); // מציג מיד, וגם חוזר אוטומטית למצב תצוגה (הכרטיס נבנה מחדש)
     }
     showToast('פרטי הקשר עודכנו');
@@ -2375,7 +2578,35 @@ document.getElementById('tableWrap').addEventListener('click', function(e){
         showToast('שגיאה בשמירה בשרת: ' + (err.message || err) + ' - רענן כדי לוודא');
         loadData();
       })
-      .updateCandidateContactInfo(fileId, fullName, phone, email, phone2, email2);
+      .updateCandidateContactInfo(fileId, fullName, phone, email, phone2, email2, age, city, linkedinUrl);
+    return;
+  }
+
+  const jobAssignSaveBtn = e.target.closest('.job-assign-save-btn');
+  if (jobAssignSaveBtn) {
+    const fileId = jobAssignSaveBtn.getAttribute('data-fileid');
+    const select = document.querySelector('.job-assign-select[data-fileid="' + fileId + '"]');
+    const jobId = select ? select.value : '';
+
+    // הבדיקה מחדש מריצה Gemini (אלא אם המועמד "ללא קו״ח") - יכולה לקחת כמה שניות
+    showWorking('מעדכן שיוך למשרה...', 'ומריץ מחדש בדיקת סף לפי המשרה שנבחרה');
+    google.script.run
+      .withSuccessHandler(function(res){
+        hideWorking();
+        const candidate = (DATA.candidates || []).find(function(c){ return c.fileId === fileId; });
+        if (candidate) {
+          candidate.jobId = res.jobId || null;
+          candidate.jobMatchReason = 'שויך/שונה ידנית ע"י HR';
+          if (res.eligibility) candidate.eligibility = res.eligibility;
+        }
+        showToast(res && res.message ? res.message : 'השיוך עודכן.');
+        loadData(); // מאמת מול השרת (גם את הבדיקת הסף המעודכנת)
+      })
+      .withFailureHandler(function(err){
+        hideWorking();
+        showToast('שגיאה: ' + (err.message || err));
+      })
+      .setCandidateJob(fileId, jobId || null);
     return;
   }
 
@@ -2482,6 +2713,11 @@ function openAddCandidateModal(){
   document.getElementById('manualAddName').value = '';
   document.getElementById('manualAddPhone').value = '';
   document.getElementById('manualAddEmail').value = '';
+  document.getElementById('manualAddPhone2').value = '';
+  document.getElementById('manualAddEmail2').value = '';
+  document.getElementById('manualAddAge').value = '';
+  document.getElementById('manualAddCity').value = '';
+  document.getElementById('manualAddLinkedin').value = '';
   document.getElementById('addCandidateOverlay').classList.add('show');
 }
 
@@ -2535,6 +2771,10 @@ document.getElementById('addCandidateSubmitBtn').addEventListener('click', funct
   const email = document.getElementById('manualAddEmail').value.trim();
   const phone2 = document.getElementById('manualAddPhone2').value.trim();
   const email2 = document.getElementById('manualAddEmail2').value.trim();
+  const ageVal = document.getElementById('manualAddAge').value.trim();
+  const age = ageVal ? Number(ageVal) : null;
+  const city = document.getElementById('manualAddCity').value.trim();
+  const linkedinUrl = document.getElementById('manualAddLinkedin').value.trim();
 
   const phoneDigits = phone.replace(/\D/g, '');
   if (!phone || phoneDigits.length < 9) {
@@ -2559,7 +2799,7 @@ document.getElementById('addCandidateSubmitBtn').addEventListener('click', funct
       hideWorking();
       showToast('שגיאה: ' + (err.message || err));
     })
-    .addManualCandidate(name, phone, email, phone2, email2);
+    .addManualCandidate(name, phone, email, phone2, email2, age, city, linkedinUrl);
 });
 
 /**
@@ -2922,6 +3162,239 @@ document.getElementById('settingsSaveBtn').addEventListener('click', function(){
       showToast('שגיאה: ' + (err.message || err));
     })
     .saveSettings(settings, criteriaList, newApiKey, twilioSettings);
+});
+
+// ================= מודאל משרות =================
+
+let jobCriterionRowCounter = 0;
+let editingJobId = null;
+
+function openJobsModal(){
+  document.getElementById('jobsOverlay').classList.add('show');
+  closeJobForm_();
+  loadJobsList_();
+}
+
+function closeJobsModal(){
+  document.getElementById('jobsOverlay').classList.remove('show');
+}
+
+document.getElementById('jobsBtn').addEventListener('click', openJobsModal);
+document.getElementById('jobsCloseBtn').addEventListener('click', closeJobsModal);
+document.getElementById('jobsOverlay').addEventListener('click', function(e){
+  if (e.target.id === 'jobsOverlay') closeJobsModal();
+});
+
+function loadJobsList_(){
+  const wrap = document.getElementById('jobsListWrap');
+  wrap.innerHTML = '<div class="loading">טוען משרות...</div>';
+  google.script.run
+    .withSuccessHandler(function(jobs){
+      DATA.jobs = jobs; // מעדכן גם את המקור לתגית/פילטר בטבלת המועמדים בלי לחכות לרענון הבא
+      renderJobFilterOptions_();
+      renderTable();
+      renderJobsList_(jobs);
+    })
+    .withFailureHandler(function(err){
+      wrap.innerHTML = '<div class="empty">שגיאה בטעינת משרות: ' + escapeHtml(err.message || err) + '</div>';
+    })
+    .getJobs();
+}
+
+function renderJobsList_(jobs){
+  const wrap = document.getElementById('jobsListWrap');
+  if (!jobs || !jobs.length) {
+    wrap.innerHTML = '<div class="empty">אין עדיין משרות פתוחות. לחצ/י "הוספת משרה חדשה" למטה.</div>';
+    return;
+  }
+  let html = '';
+  jobs.forEach(function(j){
+    const dateRange = [j.startDate, j.endDate].filter(Boolean).join(' – ');
+    html += '<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--border);">' +
+      '<div>' +
+        '<div style="font-weight:600; font-size:13.5px;">' + escapeHtml(j.name) +
+          (j.active ? '' : ' <span class="badge" style="background:#f1f2f4; color:var(--muted);">לא פעילה</span>') +
+        '</div>' +
+        (dateRange ? '<div class="field-hint">' + escapeHtml(dateRange) + '</div>' : '') +
+        (j.folderId ? '<div class="field-hint">📁 תיקיית ניתוב ייעודית</div>' : '') +
+      '</div>' +
+      '<div style="display:flex; gap:8px; flex-shrink:0; align-items:center;">' +
+        '<label class="toggle-switch" title="פעיל/ה">' +
+          '<input type="checkbox" class="job-active-toggle" data-jobid="' + escapeHtml(j.id) + '" ' + (j.active ? 'checked' : '') + '>' +
+          '<span class="toggle-slider"></span>' +
+        '</label>' +
+        '<button type="button" class="btn btn-sm" data-action="edit-job" data-jobid="' + escapeHtml(j.id) + '">ערוך</button>' +
+        '<button type="button" class="btn btn-sm" data-action="delete-job" data-jobid="' + escapeHtml(j.id) + '">🗑</button>' +
+      '</div>' +
+    '</div>';
+  });
+  wrap.innerHTML = html;
+}
+
+document.getElementById('jobsListWrap').addEventListener('change', function(e){
+  if (e.target.classList.contains('job-active-toggle')) {
+    const jobId = e.target.getAttribute('data-jobid');
+    const active = e.target.checked;
+    google.script.run
+      .withSuccessHandler(function(){ loadJobsList_(); })
+      .withFailureHandler(function(err){ showToast('שגיאה: ' + (err.message || err)); loadJobsList_(); })
+      .setJobActive(jobId, active);
+  }
+});
+
+document.getElementById('jobsListWrap').addEventListener('click', function(e){
+  const editBtn = e.target.closest('[data-action="edit-job"]');
+  if (editBtn) { openJobFormForEdit_(editBtn.getAttribute('data-jobid')); return; }
+  const delBtn = e.target.closest('[data-action="delete-job"]');
+  if (delBtn) {
+    const jobId = delBtn.getAttribute('data-jobid');
+    if (!confirm('למחוק את המשרה? הפעולה לא הפיכה (מועמדים ששויכו אליה יישארו עם שיוך ל"משרה שנמחקה").')) return;
+    google.script.run
+      .withSuccessHandler(function(){ showToast('המשרה נמחקה.'); loadJobsList_(); })
+      .withFailureHandler(function(err){ showToast('שגיאה: ' + (err.message || err)); })
+      .deleteJob(jobId);
+  }
+});
+
+document.getElementById('jobsAddNewBtn').addEventListener('click', function(){
+  openJobFormForNew_();
+});
+
+function openJobFormForNew_(){
+  editingJobId = null;
+  document.getElementById('jobFormTitle').textContent = 'משרה חדשה';
+  document.getElementById('jobFormId').value = '';
+  document.getElementById('jobFormName').value = '';
+  document.getElementById('jobFormDescription').value = '';
+  document.getElementById('jobFormStartDate').value = '';
+  document.getElementById('jobFormEndDate').value = '';
+  document.getElementById('jobFormActive').checked = true;
+  document.getElementById('jobFormPublished').checked = false;
+  document.getElementById('jobFormPublishedWhere').value = '';
+  document.getElementById('jobFormPublishedText').value = '';
+  document.getElementById('jobFormCreateFolder').checked = false;
+  document.getElementById('jobFolderExistingLine').style.display = 'none';
+  renderJobCriteriaEditor_([]);
+  document.getElementById('jobFormWrap').style.display = '';
+  document.getElementById('jobFormWrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function openJobFormForEdit_(jobId){
+  const job = (DATA.jobs || []).find(function(j){ return j.id === jobId; });
+  if (!job) return;
+  editingJobId = jobId;
+  document.getElementById('jobFormTitle').textContent = 'עריכת משרה - ' + job.name;
+  document.getElementById('jobFormId').value = job.id;
+  document.getElementById('jobFormName').value = job.name || '';
+  document.getElementById('jobFormDescription').value = job.description || '';
+  document.getElementById('jobFormStartDate').value = job.startDate || '';
+  document.getElementById('jobFormEndDate').value = job.endDate || '';
+  document.getElementById('jobFormActive').checked = job.active !== false;
+  document.getElementById('jobFormPublished').checked = !!job.published;
+  document.getElementById('jobFormPublishedWhere').value = job.publishedWhere || '';
+  document.getElementById('jobFormPublishedText').value = job.publishedText || '';
+  document.getElementById('jobFormCreateFolder').checked = false;
+  const folderLine = document.getElementById('jobFolderExistingLine');
+  if (job.folderId) {
+    folderLine.innerHTML = '📁 יש כבר תיקיית ניתוב ייעודית למשרה זו - <a href="https://drive.google.com/drive/folders/' + encodeURIComponent(job.folderId) + '" target="_blank" rel="noopener">פתח בדרייב</a>';
+    folderLine.style.display = '';
+  } else {
+    folderLine.style.display = 'none';
+  }
+  renderJobCriteriaEditor_(job.criteria || []);
+  document.getElementById('jobFormWrap').style.display = '';
+  document.getElementById('jobFormWrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function closeJobForm_(){
+  document.getElementById('jobFormWrap').style.display = 'none';
+  editingJobId = null;
+}
+
+document.getElementById('jobFormCancelBtn').addEventListener('click', closeJobForm_);
+
+function renderJobCriteriaEditor_(criteria){
+  const wrap = document.getElementById('jobCriteriaEditorWrap');
+  wrap.innerHTML = '';
+  (criteria || []).forEach(function(c){ addJobCriterionRow_(c.id, c.description); });
+}
+
+function addJobCriterionRow_(id, description){
+  jobCriterionRowCounter++;
+  const rowId = 'jobcrit_' + jobCriterionRowCounter;
+  const wrap = document.getElementById('jobCriteriaEditorWrap');
+  const row = document.createElement('div');
+  row.className = 'criteria-editor-row';
+  row.id = rowId;
+  row.innerHTML =
+    '<input type="hidden" class="job-crit-id" value="' + (id != null ? id : jobCriterionRowCounter) + '">' +
+    '<input type="text" class="job-crit-desc" value="' + (description ? description.replace(/"/g,'&quot;') : '') + '" placeholder="תיאור תנאי הסף">' +
+    '<button type="button" data-row="' + rowId + '">✕</button>';
+  wrap.appendChild(row);
+}
+
+document.getElementById('jobAddCriterionBtn').addEventListener('click', function(){
+  addJobCriterionRow_(jobCriterionRowCounter + 1, '');
+});
+
+document.getElementById('jobCriteriaEditorWrap').addEventListener('click', function(e){
+  if (e.target.tagName === 'BUTTON') {
+    document.getElementById(e.target.getAttribute('data-row')).remove();
+  }
+});
+
+document.getElementById('jobFormSaveBtn').addEventListener('click', function(){
+  const name = document.getElementById('jobFormName').value.trim();
+  if (!name) { showToast('יש להזין שם משרה.'); return; }
+
+  const criteriaList = [];
+  document.querySelectorAll('#jobCriteriaEditorWrap .criteria-editor-row').forEach(function(row){
+    const desc = row.querySelector('.job-crit-desc').value.trim();
+    const id = row.querySelector('.job-crit-id').value;
+    if (desc) criteriaList.push({ id: Number(id), description: desc });
+  });
+
+  const jobData = {
+    name: name,
+    description: document.getElementById('jobFormDescription').value,
+    startDate: document.getElementById('jobFormStartDate').value,
+    endDate: document.getElementById('jobFormEndDate').value,
+    active: document.getElementById('jobFormActive').checked,
+    published: document.getElementById('jobFormPublished').checked,
+    publishedWhere: document.getElementById('jobFormPublishedWhere').value,
+    publishedText: document.getElementById('jobFormPublishedText').value,
+    criteria: criteriaList,
+    createFolder: document.getElementById('jobFormCreateFolder').checked
+  };
+
+  showWorking('שומר משרה...');
+  if (editingJobId) {
+    google.script.run
+      .withSuccessHandler(function(){
+        hideWorking();
+        showToast('המשרה עודכנה.');
+        closeJobForm_();
+        loadJobsList_();
+      })
+      .withFailureHandler(function(err){
+        hideWorking();
+        showToast('שגיאה: ' + (err.message || err));
+      })
+      .updateJob(editingJobId, jobData);
+  } else {
+    google.script.run
+      .withSuccessHandler(function(){
+        hideWorking();
+        showToast('המשרה נוצרה.');
+        closeJobForm_();
+        loadJobsList_();
+      })
+      .withFailureHandler(function(err){
+        hideWorking();
+        showToast('שגיאה: ' + (err.message || err));
+      })
+      .createJob(jobData);
+  }
 });
 
 loadData();

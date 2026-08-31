@@ -173,7 +173,7 @@ function checkForCandidateNote_(bodyText) {
  * חשוב כדי לדעת מול איזו רשימת מועדים בדיוק לאמת את התשובה שחזרה.
  */
 function findScheduleMatch_(confirmCode) {
-  const db = readJsonFile_(CONFIG.DB_FILENAME, []);
+  const db = getAllCandidates_();
 
   for (let i = 0; i < db.length; i++) {
     const record = db[i];
@@ -275,7 +275,7 @@ function applyConfirmation_(parsed, repliedFrom, noteResult) {
 function checkDraftsSentStatus_() {
   const updated = [];
   try {
-    const db = readJsonFile_(CONFIG.DB_FILENAME, []);
+    const db = getAllCandidates_();
     const pendingDraftIds = {};
     GmailApp.getDrafts().forEach(function(d) { pendingDraftIds[d.getId()] = true; });
 
