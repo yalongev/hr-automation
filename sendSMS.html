@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>קליטת מועמדים</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .buttons-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .contact-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-decoration: none;
+            width: 100%;
+        }
+
+        .contact-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .contact-button:active {
+            transform: translateY(0);
+        }
+
+        .sms-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .whatsapp-button {
+            background: linear-gradient(135deg, #25d366 0%, #1a9a56 100%);
+        }
+
+        .gmail-button {
+            background: linear-gradient(135deg, #ea4335 0%, #c5221f 100%);
+        }
+
+        .button-icon {
+            font-size: 20px;
+        }
+
+        .info-box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 4px;
+            text-align: right;
+            color: #555;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 30px 20px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .contact-button {
+                padding: 12px 30px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>קליטת מועמדים</h1>
+        <p class="subtitle">לחץ על הכפתור לשליחת הודעה</p>
+
+        <div class="buttons-container">
+            <!-- כפתור SMS -->
+            <a href="sms:0524236475?body=AAAAAADDDDDגגDDDDDDD" class="contact-button sms-button">
+                <span class="button-icon">📱</span>
+                שלח SMS
+            </a>
+
+            <!-- כפתור WhatsApp -->
+            <a href="https://wa.me/972524236475?text=AAAAAADDDDDגגDDDDDDD" class="contact-button whatsapp-button" target="_blank">
+                <span class="button-icon">💬</span>
+                שלח WhatsApp
+            </a>
+
+            <!-- כפתור Gmail -->
+            <a href="mailto:gev_y@mac.org.il?subject=עעעעע&body=AAAAAADDDDDגגDDDDDDD" class="contact-button gmail-button">
+                <span class="button-icon">📧</span>
+                שלח Mail
+            </a>
+        </div>
+
+        <div class="info-box">
+            <strong>פרטי ההודעות:</strong><br>
+            📱 SMS: 0524236475<br>
+            💬 WhatsApp: 0524236475<br>
+            📧 Mail: gev_y@mac.org.il<br>
+            📝 נושא: עעעעע<br>
+            💬 תוכן: AAAAAADDDDDגגDDDDDDD
+        </div>
+    </div>
+</body>
+</html>

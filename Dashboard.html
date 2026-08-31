@@ -1,0 +1,2964 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>דשבורד מועמדים</title>
+<link rel="icon" id="faviconLink" href="">
+<style>
+  /* ניסיון להסתיר את באנר "האפליקציה נוצרה על ידי..." של גוגל - ברוב הסיכויים לא יעבוד
+     כי הוא ב-iframe/מסגרת חיצונית של גוגל, מחוץ למסמך הזה (הגנת cross-origin של הדפדפן) */
+  .warning-banner-bar, [class*="warning-banner"], [class*="unpublished-app"]{ display:none !important; }
+
+  :root{
+    --bg: #f4f5f7;
+    --card-bg: #ffffff;
+    --ink: #1c1f26;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --brand: #4f46e5;
+    --brand-soft: #eef2ff;
+    --ok: #16a34a;
+    --ok-soft: #ecfdf5;
+    --bad: #dc2626;
+    --bad-soft: #fef2f2;
+    --warn: #d97706;
+    --warn-soft: #fffbeb;
+    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  }
+  * { box-sizing: border-box; }
+  body{
+    margin:0;
+    font-family: 'Segoe UI', 'Arial Hebrew', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    padding: 24px;
+  }
+  .wrap{ max-width: 1180px; margin: 0 auto; }
+
+  .topbar{
+    display:flex; align-items:center; margin-bottom: 22px; flex-wrap: wrap; gap:16px;
+    background:var(--card-bg); border:1px solid var(--border); border-radius:14px;
+    padding:18px 20px; box-shadow: var(--shadow);
+  }
+  .topbar h1{ font-size: 17px; margin:0; }
+  .topbar .sub{ color:var(--muted); font-size:13px; margin-top:4px; }
+
+  /* טור ימין (ראשון ב-DOM) - שני מלבנים נפרדים, בלי חפיפה בכלל:
+     קוביית לוגו גדולה למעלה, מלבן קטן עם טקסט הכותרת מתחתיה */
+  .topbar-title-col{ flex-shrink:0; display:flex; flex-direction:column; gap:8px; min-width:170px; }
+  .topbar-logo-box{
+    width:170px; height:90px; background:var(--bg); border:1px solid var(--border);
+    border-radius:10px; display:flex; align-items:center; justify-content:center;
+    padding:8px; overflow:hidden;
+  }
+  .topbar-logo-box img{ max-width:100%; max-height:100%; object-fit:contain; }
+  .topbar-title-box{
+    background:var(--bg); border:1px solid var(--border); border-radius:8px;
+    padding:8px 12px; text-align:center;
+  }
+
+  /* אמצע - פאנל "הודעות מערכת": נדבק לכפתורים (משמאל), פחות מחצי הרוחב, תווית
+     קבועה בימין הפאנל + כל ההודעות זזות ברצף (מרקיז) בשאר הרוחב. גובה טבעי
+     (לא stretch) - כדי שלא "יתמתח" לגובה עמודת הכפתורים עם טקסט תקוע למטה */
+  .topbar-messages-col{
+    flex:0 1 34%; max-width:34%; min-width:180px; margin-right:auto;
+    background:var(--bg); border:1px solid var(--border); border-radius:10px;
+    padding:10px 14px; display:flex; align-items:center; gap:10px;
+  }
+  .topbar-messages-title{ flex-shrink:0; font-size:12px; font-weight:700; color:var(--muted); }
+  .topbar-ticker-track{ flex:1; min-width:0; overflow:hidden; white-space:nowrap; }
+  .topbar-ticker-content{
+    display:inline-block; white-space:nowrap; font-size:13px; font-weight:600; color:var(--ink);
+    animation: topbar-ticker-scroll 18s linear infinite;
+  }
+  @keyframes topbar-ticker-scroll{
+    from{ transform: translateX(100%); }
+    to{ transform: translateX(-100%); }
+  }
+
+  /* טור שמאל (אחרון ב-DOM = שמאל ב-RTL) - כפתורי הפעולה, מוערמים אנכית */
+  .topbar-buttons-stack{ flex-shrink:0; align-self:flex-start; display:flex; flex-direction:column; gap:8px; }
+  .topbar-buttons-stack .btn{ width:100%; text-align:center; }
+
+  /* כפתורי סטטוס אוטומציה - נראים ומתנהגים כמו שאר כפתורי הפעולה, לחיצים לפתיחת הגדרות */
+  .automation-status-btn{
+    border:1px solid var(--border); background:var(--card-bg); color:var(--muted);
+    padding:9px 14px; border-radius:8px; font-size:12.5px; cursor:pointer;
+    box-shadow: var(--shadow); display:flex; align-items:center; justify-content:center; gap:6px; width:100%;
+  }
+  .automation-status-btn .dot{ width:7px; height:7px; border-radius:50%; background:var(--muted); flex-shrink:0; }
+  .automation-status-btn.on{ color:var(--ok); border-color:#bbf7d0; }
+  .automation-status-btn.on .dot{ background:var(--ok); }
+  .automation-status-btn:hover{ background:#fafafa; }
+
+  .btn{
+    border:1px solid var(--border); background:var(--card-bg); color:var(--ink);
+    padding:9px 16px; border-radius:8px; font-size:14px; cursor:pointer;
+    box-shadow: var(--shadow); transition: all .15s;
+  }
+  .btn:hover{ background:#fafafa; }
+  .btn-primary{ background:var(--brand); color:#fff; border-color:var(--brand); }
+  .btn-primary:hover{ background:#4338ca; }
+  .btn-sm{ padding:6px 12px; font-size:13px; border-radius:6px; }
+  .btn:disabled{ opacity:.5; cursor:default; }
+
+  .panel{
+    background:var(--card-bg); border-radius:14px; border:1px solid var(--border);
+    box-shadow: var(--shadow); margin-bottom:20px; overflow:hidden;
+  }
+  .panel-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 18px; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:10px;
+  }
+  .panel-head.no-border-bottom{ border-bottom:none; }
+  .panel-head h2{ font-size:16px; margin:0; }
+  .search{
+    padding:8px 12px; border:1px solid var(--border); border-radius:8px;
+    font-size:13px; min-width:220px;
+  }
+
+  table{ width:100%; border-collapse:separate; border-spacing:0; font-size:13.5px; }
+  td.stepper-cell{ display:none; } /* מוצג רק במובייל - ר' media query */
+  thead{ display:none; } /* המיון עבר לכפתור "↕ מיין" ליד החיפוש - לא לחיצה על כותרות */
+  thead th{
+    text-align:right; padding:10px 16px; color:var(--muted); font-weight:600;
+    font-size:12px; border-bottom:1px solid var(--border); white-space:nowrap;
+  }
+  thead th.sortable-th{ cursor:pointer; user-select:none; transition: color .15s; }
+  thead th.sortable-th:hover{ color: var(--brand); }
+
+  .sort-menu-dropdown{
+    display:none; position:absolute; top:calc(100% + 6px); left:0; z-index:30;
+    background:var(--card-bg); border:1px solid var(--border); border-radius:10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.12); min-width:200px; padding:6px;
+  }
+  .sort-menu-dropdown.show{ display:block; }
+  .sort-menu-dropdown button{
+    display:block; width:100%; text-align:right; padding:8px 10px; border:none; background:none;
+    border-radius:6px; font-size:13px; cursor:pointer; color:var(--ink);
+  }
+  .sort-menu-dropdown button:hover{ background:var(--brand-soft); color:var(--brand); }
+  .sort-menu-dropdown button.active{ font-weight:700; color:var(--brand); }
+  .sort-menu-divider{ height:1px; background:var(--border); margin:4px 0; }
+
+  /* ---- קופסה מאוחדת לכל מועמד: שורת הסרגל + שורת הפרטים, כמלבן אחד רציף ---- */
+  tr.stepper-row td{
+    background: var(--bg); border-top: 1px solid var(--border);
+    border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+    border-bottom: none; border-radius: 12px 12px 0 0;
+    padding: 10px 16px 6px;
+  }
+  /* הוסר: box-shadow על tr - לא מתעגל לפי border-radius של ה-td הפנימי, גרם לארטיפקט תלוי-זום בפינות */
+  tr.stepper-row + tr:not(.detail-row) td{
+    background: var(--bg); border-top: none; border-bottom: 1px solid var(--border);
+  }
+  tr.stepper-row + tr:not(.detail-row) td:last-child{
+    border-left: 1px solid var(--border); border-bottom-left-radius: 12px;
+  }
+  tr.stepper-row + tr:not(.detail-row) td.name-td{
+    border-right: 1px solid var(--border); border-bottom-right-radius: 12px;
+  }
+  /* כשה"פרטים" פתוחים - הם הופכים לחלק התחתון של אותה קופסה, לא נספח נפרד */
+  tr.stepper-row + tr:not(.detail-row):has(+ tr.detail-row.open) td{
+    border-bottom: none; border-radius: 0;
+  }
+  tr.detail-row.open td{
+    background: var(--bg); border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border); border-radius: 0 0 12px 12px; padding: 0 !important;
+  }
+  /* אנימציית פתיחה/סגירה חלקה - max-height+opacity במקום display:none/block מיידי */
+  .detail-inner{
+    max-height:0; overflow:hidden; opacity:0; padding:0 20px;
+    transition: max-height .35s ease, opacity .25s ease, padding .35s ease;
+  }
+  tr.detail-row.open .detail-inner{ max-height:2000px; opacity:1; padding:16px 20px; }
+  /* הערה: כל מועמד יושב עכשיו ב-tbody נפרד משלו - ה-spacer-row בתוכו כבר דואג להפרדה
+     בין מועמד למועמד, אין יותר צורך בכלל מיוחד לזה */
+  tr.spacer-row td{ height: 10px; padding: 0; border: none; background: transparent; }
+  .sort-arrow{ font-size:10px; margin-right:3px; opacity:.6; }
+
+  tbody td{ padding:12px 16px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody tr:hover{ background:#fafbfc; }
+
+  .badge{
+    display:inline-block; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600;
+  }
+  .badge-ok{ background:var(--ok-soft); color:var(--ok); }
+  .badge-bad{ background:var(--bad-soft); color:var(--bad); }
+  .badge-warn{ background:var(--warn-soft); color:var(--warn); }
+
+  .name-cell .sub{ color:var(--muted); font-size:12px; display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  .empty{ padding:40px; text-align:center; color:var(--muted); font-size:14px; }
+
+  .slot-row{
+    display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;
+  }
+  .slot-row input[type="date"], .slot-row input[type="time"]{
+    padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:13.5px;
+  }
+  .slot-row .remove-slot{
+    border:none; background:none; color:var(--bad); cursor:pointer; font-size:13px; padding:4px 8px;
+  }
+  .slot-row .remove-slot:disabled{ color:var(--muted); cursor:default; }
+
+  .system-banner{
+    display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:10px;
+    font-size:13.5px; margin-bottom:14px; border:1px solid transparent;
+  }
+  .system-banner.danger{ background:var(--bad-soft); color:var(--bad); border-color:#fecaca; }
+  .system-banner.warn{ background:var(--warn-soft); color:var(--warn); border-color:#fde68a; }
+
+  /* פס הסטטוס הצבעוני הוסר לבקשת המשתמש - התנגש עם עיגול הפינות */
+  tbody tr.detail-row{ border-right: none; }
+
+  .contact-cell .sub{ color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  .file-icon-link{
+    font-size: 15px; text-decoration: none; opacity: .7; transition: opacity .15s;
+  }
+  .file-icon-link:hover{ opacity: 1; }
+
+  .toggle-details{
+    display: inline-flex; align-items: center; color: var(--brand); text-decoration: none;
+    font-size: 11.5px; font-weight: 600; background: var(--brand-soft); padding: 3px 9px;
+    border-radius: 999px; transition: background .15s;
+  }
+  .toggle-details:hover{ background: #e0e7ff; }
+
+
+  /* ---- סרגל תחנות - מציג לכל מועמד באיזה שלב בתהליך הוא נמצא ---- */
+  .stage-stepper{
+    display:flex; align-items:flex-start; gap:2px; overflow-x:auto;
+    padding:8px 4px; background:transparent; -webkit-overflow-scrolling:touch;
+  }
+  .stage-step{
+    display:flex; flex-direction:column; align-items:center; flex:1; min-width:58px; position:relative;
+  }
+  .stage-step:not(:last-child)::after{
+    content:''; position:absolute; top:10px; left:-50%; width:100%; height:2px;
+    background:var(--border); z-index:0;
+  }
+  .stage-step.done:not(:last-child)::after{ background:var(--ok); }
+  .stage-circle{
+    width:21px; height:21px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:10.5px; font-weight:700; border:2px solid var(--border); background:#fff; color:var(--muted);
+    position:relative; z-index:1;
+  }
+  .stage-step.done .stage-circle{ background:var(--ok); border-color:var(--ok); color:#fff; }
+  .stage-step.current .stage-circle{ background:var(--brand); border-color:var(--brand); color:#fff; }
+  .stage-step.stuck .stage-circle{ background:var(--bad); border-color:var(--bad); color:#fff; }
+  .stage-label{ font-size:9.5px; color:var(--muted); margin-top:4px; text-align:center; white-space:nowrap; }
+  .stage-step.done .stage-label, .stage-step.current .stage-label, .stage-step.stuck .stage-label{
+    color:var(--ink); font-weight:600;
+  }
+  .stage-step.stuck .stage-label{ color:var(--bad); }
+  .detail-box{ display: flex; flex-direction: column; gap: 16px; }
+  .detail-section h4{ margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+  .detail-grid{
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 6px 20px; font-size: 13px;
+  }
+  .criteria-list{ list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  .criteria-list li{ margin-bottom: 6px; line-height: 1.5; }
+  .activity-log{ list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+  .activity-log li{ margin-bottom: 6px; line-height: 1.5; }
+  .activity-time{ color: var(--muted); font-size: 11.5px; }
+  .basis-tag{ color: var(--muted); font-size: 11.5px; }
+  .overall-reason{
+    margin-top: 8px; padding: 10px 12px; background: var(--brand-soft); border-radius: 8px;
+    font-size: 12.5px; color: var(--ink);
+  }
+  .hr-note-input{
+    width: 100%; min-height: 70px; padding: 8px 10px; border: 1px solid var(--border);
+    border-radius: 8px; font-family: inherit; font-size: 13.5px; resize: vertical;
+  }
+
+  /* ---- שורת הוספה ליומן פעילות - קומפקטית, בשורה אחת ---- */
+  .journal-composer{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .journal-composer .journal-type-select{
+    width:88px; flex-shrink:0; padding:8px 6px; border:1px solid var(--border);
+    border-radius:8px; font-size:12.5px;
+  }
+  .journal-composer .journal-text-input{
+    flex:1; min-width:140px; padding:8px 10px; border:1px solid var(--border);
+    border-radius:8px; font-size:13px;
+  }
+  .journal-composer .journal-followup-input{
+    width:168px; flex-shrink:0; padding:7px 8px; border:1px solid var(--border);
+    border-radius:8px; font-size:12.5px;
+  }
+  .journal-composer select:disabled, .journal-composer input:disabled{
+    background:var(--bg); color:var(--muted); cursor:default;
+  }
+
+  /* ---- פרטי קשר - שורה קומפקטית, תצוגה/עריכה ---- */
+  .contact-view, .contact-edit-row{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13.5px;
+  }
+  .contact-view-label{ color:var(--muted); flex-shrink:0; }
+  .contact-view-val{ font-weight:600; }
+  /* "תא" קבוע-רוחב וגובה זהים לכל המצבים (עיפרון בודד / אישור+ביטול) - כך המעבר
+     ביניהם לא "קופץ". ראשון ב-DOM => בקצה הימני ב-RTL. flex:1 על הכפתורים בפנים -
+     עיפרון לבד תופס את כל התא, ואישור+ביטול ביחד מתחלקים חצי-חצי באותו תא בדיוק. */
+  .contact-actions-slot{
+    flex-shrink:0; width:64px; height:30px; display:flex; gap:5px;
+  }
+  .contact-edit-toggle-btn, .contact-save-btn, .contact-cancel-btn,
+  .journal-edit-toggle-btn, .journal-cancel-btn{
+    flex:1; height:100%; border:1px solid var(--border); background:var(--card-bg); cursor:pointer;
+    font-size:13.5px; border-radius:7px; display:flex; align-items:center; justify-content:center;
+    transition: background .15s, border-color .15s;
+  }
+  .contact-edit-toggle-btn{ color:var(--muted); }
+  .contact-edit-toggle-btn:hover{ background:var(--brand-soft); border-color:var(--brand); }
+  .contact-save-btn{ color:var(--ok); border-color:#bbf7d0; background:var(--ok-soft); }
+  .contact-save-btn:hover{ background:#d1fae5; }
+  .contact-cancel-btn{ color:var(--bad); border-color:#fecaca; background:var(--bad-soft); }
+  .contact-cancel-btn:hover{ background:#fee2e2; }
+  .contact-edit-row input{
+    padding:7px 9px; border:1px solid var(--border); border-radius:8px; font-size:13px;
+  }
+  .contact-edit-row .contact-edit-name{ width:170px; }
+  .contact-edit-row .contact-edit-phone{ width:130px; }
+  .contact-edit-row .contact-edit-email{ width:230px; }
+  .contact-edit-row .contact-edit-phone2{ width:130px; }
+  .contact-edit-row .contact-edit-email2{ width:230px; }
+
+  /* ---- תאריכים - שורה קטנה בתחתית הפאנל, לא סעיף שלם ---- */
+  .dates-footer{
+    font-size:11.5px; color:var(--muted); padding-top:10px; margin-top:6px;
+    border-top:1px solid var(--border);
+  }
+
+  .modal-overlay{
+    display:none; position:fixed; inset:0; background:rgba(17,20,26,.45);
+    align-items:center; justify-content:center; z-index:100; padding:16px;
+  }
+  .modal-overlay.show{ display:flex; }
+  .modal{
+    background:var(--card-bg); border-radius:14px; width:100%; max-width:440px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.2); max-height:90vh; display:flex; flex-direction:column;
+  }
+  .modal-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 18px; border-bottom:1px solid var(--border);
+  }
+  .modal-head h3{ margin:0; font-size:16px; }
+  .modal-close{ border:none; background:none; font-size:16px; cursor:pointer; color:var(--muted); }
+  .modal-body{ padding:18px; overflow-y:auto; }
+  .modal-foot{
+    padding:14px 18px; border-top:1px solid var(--border);
+    display:flex; justify-content:flex-end; gap:10px;
+  }
+
+  .err-list{ list-style:none; margin:0; padding:0; }
+  .err-list li{
+    padding:12px 18px; border-bottom:1px solid var(--border); font-size:13.5px;
+    display:flex; justify-content:space-between; color:var(--ink);
+  }
+  .err-list li:last-child{ border-bottom:none; }
+  .err-list .muted{ color:var(--muted); font-size:12px; }
+
+  .log-list{ list-style:none; margin:0; padding:0; max-height: 260px; overflow-y:auto; }
+  .log-list li{
+    padding:9px 18px; border-bottom:1px solid var(--border); font-size:12.5px;
+    display:flex; gap:10px; align-items:flex-start;
+  }
+  .log-list li:last-child{ border-bottom:none; }
+  .log-dot{ width:7px; height:7px; border-radius:50%; margin-top:5px; flex-shrink:0; }
+  .log-dot.INFO{ background:#93c5fd; }
+  .log-dot.ERROR{ background:var(--bad); }
+  .log-time{ color:var(--muted); white-space:nowrap; }
+
+  .loading{ padding:60px; text-align:center; color:var(--muted); }
+
+  /* ---- סקלטון טעינה - כרטיסי דמה מונפשים בכניסה הראשונית לדשבורד ---- */
+  .skeleton-wrap{ padding:10px; }
+  .skeleton-card{
+    background:var(--bg); border:1px solid var(--border); border-radius:12px;
+    padding:16px; margin-bottom:10px;
+  }
+  .skeleton-stepper{ display:flex; align-items:center; gap:4px; margin-bottom:16px; }
+  .skeleton-dot{ width:18px; height:18px; border-radius:50%; background:#e2e4e9; flex-shrink:0; }
+  .skeleton-connector{ flex:1; height:2px; background:#e2e4e9; }
+  .skeleton-line{
+    height:12px; border-radius:6px; margin-bottom:10px;
+    background: linear-gradient(90deg, #e8eaee 25%, #f2f3f6 50%, #e8eaee 75%);
+    background-size: 200% 100%; animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  }
+  .skeleton-line:last-child{ margin-bottom:0; }
+  .pending-skeleton .skeleton-stepper{ display:none; }
+  .pending-skeleton-label{
+    font-size:12.5px; color:var(--brand); font-weight:600; margin-bottom:10px;
+    display:flex; align-items:center; gap:6px;
+  }
+  @keyframes skeleton-shimmer{
+    0%{ background-position: 200% 0; }
+    100%{ background-position: -200% 0; }
+  }
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    background:#1c1f26; color:#fff; padding:10px 18px; border-radius:8px;
+    font-size:13px; opacity:0; pointer-events:none; transition: opacity .25s;
+    box-shadow: var(--shadow); z-index: 50;
+  }
+  .toast.show{ opacity:1; }
+
+  /* ---- Working overlay: spinner מודרני עם שלבי התקדמות, במקום מסך קפוא ---- */
+  .working-overlay{
+    display:none; position:fixed; inset:0; background:rgba(28,31,38,.55);
+    backdrop-filter: blur(2px); align-items:center; justify-content:center; z-index:200;
+  }
+  .working-overlay.show{ display:flex; }
+  .working-card{
+    background:#fff; border-radius:16px; padding:32px 40px; text-align:center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.25); min-width:220px;
+  }
+  .working-spinner{
+    width:44px; height:44px; margin:0 auto 16px; border-radius:50%;
+    border: 4px solid var(--brand-soft); border-top-color: var(--brand);
+    animation: working-spin 0.8s linear infinite;
+  }
+  @keyframes working-spin{ to{ transform: rotate(360deg); } }
+
+  .btn.refreshing{ opacity:.75; cursor:default; }
+  .mini-spin{ display:inline-block; animation: working-spin 0.9s linear infinite; }
+
+  .status-line{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .row-checking-badge{
+    display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--muted);
+  }
+  .row-updated-badge{
+    display:inline-flex; align-items:center; font-size:11px; color:var(--ok); font-weight:700;
+  }
+  tr.row-flash-update td{
+    animation: row-flash 2.5s ease-out;
+  }
+  @keyframes row-flash{
+    0%{ background: var(--ok-soft); }
+    100%{ background: transparent; }
+  }
+  .working-message{ font-size:14px; color:var(--ink); font-weight:600; }
+  .working-submessage{ font-size:12px; color:var(--muted); margin-top:4px; }
+
+  /* ---- שדות טופס אחידים למודאלים (label מעל, לא רק placeholder) ---- */
+  .field-group{ margin-bottom:14px; }
+  .field-group label{
+    display:block; font-size:12.5px; font-weight:600; color:var(--muted); margin-bottom:5px;
+  }
+  .field-group input[type="text"], .field-group input[type="email"], .field-group input[type="tel"],
+  .field-group input[type="number"], .field-group input[type="date"], .field-group input[type="time"],
+  .field-group select{
+    width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:8px; font-size:13.5px;
+  }
+  .field-hint{ font-size:11.5px; color:var(--muted); margin-top:4px; }
+
+  .upload-drop{
+    border:2px dashed var(--border); border-radius:12px; padding:24px; text-align:center;
+    cursor:pointer; transition: border-color .15s, background .15s; margin-bottom:16px;
+  }
+  .upload-drop:hover, .upload-drop.dragover{ border-color: var(--brand); background: var(--brand-soft); }
+  .upload-drop .icon{ font-size:28px; margin-bottom:8px; }
+  .upload-drop .filename{ font-size:13px; color:var(--brand); font-weight:600; margin-top:8px; }
+
+  .image-upload-block{ border:1px solid var(--border); border-radius:12px; padding:14px; }
+  .image-preview-area{
+    display:flex; align-items:center; justify-content:center;
+    width:96px; height:96px; margin:0 auto;
+    background:var(--bg); border-radius:8px; padding:8px; overflow:hidden;
+  }
+  .image-preview-area#faviconPreviewArea{ width:80px; height:80px; }
+  .image-preview-area img{ max-width:100%; max-height:100%; object-fit:contain; }
+  .image-placeholder-text{ font-size:11px; color:var(--muted); text-align:center; }
+  .image-status-label{ font-size:11.5px; color:var(--muted); margin-top:6px; text-align:center; }
+  .image-status-label.staged{ color:var(--warn); font-weight:600; }
+  .image-status-label.saved{ color:var(--ok); }
+
+  .divider-or{
+    display:flex; align-items:center; gap:12px; margin:18px 0; color:var(--muted); font-size:12px;
+  }
+  .divider-or::before, .divider-or::after{ content:''; flex:1; height:1px; background:var(--border); }
+
+  .criteria-editor-row{
+    display:flex; align-items:center; gap:8px; margin-bottom:8px;
+  }
+  .criteria-editor-row input{ flex:1; padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-size:13px; }
+  .criteria-editor-row button{ border:none; background:none; color:var(--bad); cursor:pointer; font-size:14px; }
+
+  .settings-section{ margin-bottom:22px; }
+  .settings-section h4{ margin:0 0 12px; font-size:13.5px; color:var(--ink); border-bottom:1px solid var(--border); padding-bottom:6px; }
+  .settings-grid{ display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
+  @media (max-width:560px){ .settings-grid{ grid-template-columns:1fr; } }
+
+  .toggle-switch{ position:relative; display:inline-block; width:44px; height:24px; flex-shrink:0; }
+  .toggle-switch input{ opacity:0; width:0; height:0; }
+  .toggle-slider{
+    position:absolute; cursor:pointer; inset:0; background:#d1d5db; border-radius:999px; transition:.2s;
+  }
+  .toggle-slider::before{
+    content:''; position:absolute; height:18px; width:18px; right:3px; bottom:3px;
+    background:#fff; border-radius:50%; transition:.2s; box-shadow:0 1px 2px rgba(0,0,0,.2);
+  }
+  .toggle-switch input:checked + .toggle-slider{ background: var(--ok); }
+  .toggle-switch input:checked + .toggle-slider::before{ transform: translateX(-20px); }
+  .toggle-switch input:disabled + .toggle-slider{ opacity:.5; cursor:default; }
+
+  /* רקע אפרפר קליל (כמו רקע העמוד) בתוך מסגרת "מועמדים" - כך שכרטיסי המועמדים
+     הלבנים בולטים בבירור כ"צפים" מתוכה, בדסקטופ וגם במובייל */
+  #tableWrap{ background: var(--card-bg); padding: 10px; }
+
+  @media (max-width: 720px){
+    table thead{ display:none; }
+    table, tbody, tr, td{ display:block; width:100%; }
+
+    /* כל מועמד הופך לכרטיס נפרד וברור - לא רק קו הפרדה דק (לא כולל שורת הסרגל הנפרדת) */
+    tbody tr:not(.detail-row):not(.stepper-row){
+      border:1px solid var(--border); border-radius:12px; margin-bottom:10px;
+      padding:12px 14px; background:var(--bg); box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    /* כשה"פרטים" פתוחים - הכרטיס שמעליהם מאבד עיגול/רווח תחתון, וה-detail-row הופך להמשך שלו */
+    tbody tr:not(.detail-row):not(.stepper-row):has(+ tr.detail-row.open){
+      border-radius:12px 12px 0 0; border-bottom:none; margin-bottom:0;
+    }
+    tbody tr.detail-row{ border:none; margin-bottom:0; }
+    tbody tr.detail-row.open{
+      border:1px solid var(--border); border-top:none; border-radius:0 0 12px 12px;
+      background:var(--bg); box-shadow: var(--shadow); margin-bottom:10px;
+    }
+    tbody tr.detail-row td{ padding:0; }
+
+    /* במובייל: שורת הסרגל הנפרדת (המיועדת לדסקטופ) מוסתרת לגמרי - יש גרסה שנייה
+       בתוך אותה שורה כמו הפרטים (td.stepper-cell), כך שזו פיזית קופסה אחת, לא שתיים */
+    tbody tr.stepper-row{ display:none; }
+    tbody tr.spacer-row{ display:none; }
+    td.stepper-cell{
+      display:block; border:none; padding:0 0 6px 0; margin-bottom:4px;
+    }
+    td.stepper-cell::before{ content:none; }
+
+    tbody td{ border:none; padding:4px 0; display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+    tbody td::before{
+      content: attr(data-label); color:var(--muted); font-size:12px; font-weight:600; flex-shrink:0;
+    }
+
+    /* תאריכים - פחות קריטיים, זמינים ב"פרטים" במקום לצפוף את הכרטיס */
+    td[data-label="תאריך עיבוד"], td[data-label="פעילות אחרונה"]{ display:none; }
+
+    /* פעולות משניות מתחת ל"עוד פעולות" - נשאר גלוי רק המצב + הפעולה העיקרית */
+    .row-more-actions summary{
+      font-size:12px; color:var(--brand); cursor:pointer; margin-top:8px; list-style:none;
+    }
+    .row-more-actions summary::-webkit-details-marker{ display:none; }
+    .row-more-actions[open] summary{ margin-bottom:8px; }
+  }
+
+  @media (max-width: 560px){
+    /* שני הטורים - יורדים אחד מתחת השני במסך צר, במקום להיסחט זה לצד זה */
+    .topbar{ flex-direction:column; }
+    .topbar-title-col{ width:100%; }
+    .topbar-messages-col{ width:100%; }
+    .topbar-buttons-stack{ width:100%; }
+
+    /* חיפוש+פילטר מועמדים - נשארים זה לצד זה, לא שוברים שורה */
+    .panel-head > div{ flex-wrap:nowrap !important; gap:6px; width:100%; }
+    #eligibilityFilter{ min-width:auto !important; width:38%; flex-shrink:0; padding:8px 6px; font-size:12.5px; }
+    #searchInput{ flex:1; min-width:0; padding:8px 10px; font-size:12.5px; }
+
+    /* שורת הוספה ליומן - שתי שורות מסודרות כשיש שדה תזכורת, במקום שבירה כאוטית */
+    .journal-composer .journal-type-select{ order:1; width:78px; font-size:12px; }
+    .journal-composer .journal-followup-input{ order:2; flex:1; min-width:0; font-size:12px; }
+    .journal-composer .journal-text-input{ order:3; flex-basis:calc(100% - 44px); font-size:12.5px; }
+    .journal-composer .journal-actions-slot{ order:4; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="topbar-title-col">
+      <div class="topbar-logo-box" id="topbarLogoBox" style="display:none;">
+        <img id="companyLogoImg">
+      </div>
+      <div class="topbar-title-box">
+        <div id="companyBranding" style="display:none; align-items:center; justify-content:center; gap:8px; margin-bottom:4px;">
+          <span id="companyNameSpan" style="font-size:12px; font-weight:600; color:var(--brand);"></span>
+        </div>
+        <h1>דשבורד קליטת מועמדים</h1>
+      </div>
+    </div>
+    <div class="topbar-messages-col">
+      <span class="topbar-messages-title">הודעות מערכת</span>
+      <div class="topbar-ticker-track">
+        <div class="topbar-ticker-content" id="topbarTickerContent">טוען...</div>
+      </div>
+    </div>
+    <div class="topbar-buttons-stack">
+      <button class="btn btn-primary" id="addCandidateBtn">➕ הוסף מועמד</button>
+      <button class="btn" id="settingsBtn">⚙ הגדרות</button>
+      <button class="btn" id="refreshBtn">🔄 רענון</button>
+      <div id="automationStatusChips" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+
+  <div id="systemStatusBanners"></div>
+
+  <div class="panel">
+    <div class="panel-head no-border-bottom">
+      <h2>מועמדים</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; position:relative;">
+        <select class="search" id="eligibilityFilter" onchange="renderTable()" style="min-width:130px;">
+          <option value="all">כל המועמדים</option>
+          <option value="true">עברו סף</option>
+          <option value="false">נדחו</option>
+          <option value="pending">ממתינים לבדיקה</option>
+        </select>
+        <input class="search" id="searchInput" placeholder="חיפוש לפי שם / טלפון / מייל..." oninput="renderTable()">
+        <div style="position:relative;">
+          <button class="btn btn-sm" id="sortMenuBtn" type="button">↕ מיין</button>
+          <div id="sortMenuDropdown" class="sort-menu-dropdown"></div>
+        </div>
+      </div>
+    </div>
+    <div id="tableWrap">
+      <div class="loading">טוען נתונים...</div>
+    </div>
+  </div>
+
+  <div class="panel" id="errorsPanel" style="display:none;">
+    <div class="panel-head"><h2>קבצים שנכשלו (דורש בדיקה ידנית)</h2></div>
+    <ul class="err-list" id="errList"></ul>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>פעילות אחרונה</h2></div>
+    <ul class="log-list" id="logList"></ul>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="working-overlay" id="workingOverlay">
+  <div class="working-card">
+    <div class="working-spinner"></div>
+    <div class="working-message" id="workingMessage">מעבד...</div>
+    <div class="working-submessage" id="workingSubmessage"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="addCandidateOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>הוספת מועמד/ת</h3>
+      <button class="modal-close" id="addCandidateCloseBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="upload-drop" id="uploadDropZone">
+        <div class="icon">📄</div>
+        <div>גרור/י קובצי קו"ח לכאן (אפשר כמה בבת אחת), או לחצ/י לבחירה</div>
+        <div class="field-hint">PDF, DOCX, DOC, תמונה או טקסט</div>
+        <div class="filename" id="uploadFileName"></div>
+        <input type="file" id="uploadFileInput" accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png" multiple style="display:none;">
+      </div>
+
+      <div class="divider-or">או הזנה ידנית (ללא קובץ)</div>
+
+      <div class="field-group">
+        <label>שם מלא *</label>
+        <input type="text" id="manualAddName" placeholder="לדוגמה: ישראל ישראלי">
+      </div>
+      <div class="field-group">
+        <label>טלפון *</label>
+        <input type="tel" id="manualAddPhone" placeholder="050-1234567">
+      </div>
+      <div class="field-group">
+        <label>מייל *</label>
+        <input type="email" id="manualAddEmail" placeholder="name@example.com">
+      </div>
+      <div class="settings-grid">
+        <div class="field-group">
+          <label>טלפון משני (רשות)</label>
+          <input type="tel" id="manualAddPhone2" placeholder="050-1234567">
+        </div>
+        <div class="field-group">
+          <label>מייל משני (רשות)</label>
+          <input type="email" id="manualAddEmail2" placeholder="name@example.com">
+        </div>
+      </div>
+      <p class="field-hint">שים לב: מועמד שמוזן ידנית (בלי קובץ) מסומן כ"ללא קו״ח" - לא "עבר סף" אוטומטית. אפשר לצרף קובץ בהמשך, או להחליט ידנית.</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="addCandidateCancelBtn">ביטול</button>
+      <button class="btn btn-primary" id="addCandidateSubmitBtn">הוסף מועמד/ת</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="settingsOverlay">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head">
+      <h3>⚙ הגדרות מערכת</h3>
+      <button class="modal-close" id="settingsCloseBtn">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="settings-section">
+        <h4>מיתוג החברה</h4>
+        <div class="field-group">
+          <label>שם החברה</label>
+          <input type="text" id="setCompanyName" placeholder="לדוגמה: אקמי בע&quot;מ">
+        </div>
+
+        <div class="settings-grid">
+          <div class="field-group">
+            <label>לוגו</label>
+            <div class="image-upload-block">
+              <div class="image-preview-area" id="logoPreviewArea">
+                <img id="logoPreviewImg" style="display:none;">
+                <span id="logoPlaceholder" class="image-placeholder-text">🖼️ אין תמונה עדיין</span>
+              </div>
+              <div class="image-status-label" id="logoStatusLabel"></div>
+              <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="logoChooseBtn">בחר תמונה</button>
+                <span id="logoConfirmRow" style="display:none; gap:8px;">
+                  <button type="button" class="btn btn-sm btn-primary" id="logoConfirmBtn">אשר והעלה</button>
+                  <button type="button" class="btn btn-sm" id="logoCancelBtn">בטל</button>
+                </span>
+              </div>
+              <input type="file" id="logoFileInput" accept="image/*" style="display:none;">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label>פביקון (אייקון הדף בטאב)</label>
+            <div class="image-upload-block">
+              <div class="image-preview-area" id="faviconPreviewArea">
+                <img id="faviconPreviewImg" style="display:none;">
+                <span id="faviconPlaceholder" class="image-placeholder-text">🔖 אין תמונה עדיין</span>
+              </div>
+              <div class="image-status-label" id="faviconStatusLabel"></div>
+              <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="faviconChooseBtn">בחר תמונה</button>
+                <span id="faviconConfirmRow" style="display:none; gap:8px;">
+                  <button type="button" class="btn btn-sm btn-primary" id="faviconConfirmBtn">אשר והעלה</button>
+                  <button type="button" class="btn btn-sm" id="faviconCancelBtn">בטל</button>
+                </span>
+              </div>
+              <input type="file" id="faviconFileInput" accept="image/*" style="display:none;">
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>מייל דיפולט לחברה</label>
+          <input type="email" id="setCompanyEmail" placeholder="hr@company.co.il">
+          <p class="field-hint">כתובת כללית של החברה - נפרדת מ"מבצע/ת שיחה" שמשמש ספציפית לתיאום שיחות.</p>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h4>אוטומציה</h4>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+          <div>
+            <div style="font-size:13.5px; font-weight:600;">קליטת קו"ח חדש</div>
+            <div class="field-hint">בשרת - סורק תיקיית קליטה חדשה, שולח ל-Gemini (חילוץ + בדיקת סף).</div>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="setCvIntakeEnabled">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="field-group" style="margin-top:10px;">
+          <label>תדירות</label>
+          <select id="setCvIntakeMinutes">
+            <option value="1">כל דקה</option>
+            <option value="5">כל 5 דקות</option>
+            <option value="10">כל 10 דקות</option>
+            <option value="15">כל 15 דקות</option>
+            <option value="30">כל 30 דקות</option>
+            <option value="60">כל שעה</option>
+          </select>
+        </div>
+
+        <div style="margin-top:16px; padding-top:16px; border-top:1px dashed var(--border);">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+            <div>
+              <div style="font-size:13.5px; font-weight:600;">Gmail + רענון דשבורד</div>
+              <div class="field-hint">בשרת: בודק תשובות מועמדים ב-Gmail. בדשבורד: מרענן אוטומטית כדי להציג את זה.
+                <b>כפתור "רענון" הידני תמיד עובד במלואו</b>, לא תלוי בטוגל הזה.</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="setDashboardRefreshEnabled">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="field-group" style="margin-top:10px;">
+            <label>תדירות</label>
+            <select id="setDashboardRefreshMinutes">
+              <option value="1">כל דקה</option>
+              <option value="5">כל 5 דקות</option>
+              <option value="10">כל 10 דקות</option>
+              <option value="15">כל 15 דקות</option>
+              <option value="30">כל 30 דקות</option>
+              <option value="60">כל שעה</option>
+            </select>
+          </div>
+          <p class="field-hint">כל בדיקה עולה קריאות Gmail - ערך נמוך מדי עלול לגרום לחריגת מכסה יומית.</p>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h4>הזמנת מועדים</h4>
+        <div class="settings-grid">
+          <div class="field-group">
+            <label>משך שיחה (דקות)</label>
+            <input type="number" id="setCallDuration" min="5" max="120">
+          </div>
+          <div class="field-group">
+            <label>מינימום מועדים מוצעים</label>
+            <input type="number" id="setMinSlots" min="1" max="10">
+          </div>
+        </div>
+        <div class="field-group">
+          <label>חתימת שולח (מייל הצעת מועדים)</label>
+          <input type="text" id="setSenderName">
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h4>מבצע/ת שיחה - ברירת מחדל</h4>
+        <div class="field-group">
+          <label>שם</label>
+          <input type="text" id="setCallerName">
+        </div>
+        <div class="settings-grid">
+          <div class="field-group">
+            <label>מייל (ריק = לפי החשבון המחובר)</label>
+            <input type="email" id="setCallerEmail">
+          </div>
+          <div class="field-group">
+            <label>טלפון (מוכן לעתיד - חייגן)</label>
+            <input type="tel" id="setCallerPhone">
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h4>תנאי סף</h4>
+        <div id="criteriaEditorWrap"></div>
+        <button class="btn btn-sm" id="addCriterionBtn">+ הוסף תנאי</button>
+      </div>
+
+      <div class="settings-section">
+        <h4>מפתח Gemini API</h4>
+        <div class="field-group">
+          <label>מפתח נוכחי</label>
+          <input type="text" id="setApiKeyCurrent" disabled>
+        </div>
+        <div class="field-group">
+          <label>החלפה למפתח חדש (רשות - השאר/י ריק כדי לא לשנות)</label>
+          <input type="text" id="setApiKeyNew" placeholder="מפתח API חדש">
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h4>Twilio (חייגן) <span id="twilioStatusBadge"></span></h4>
+        <p class="field-hint" style="margin:0 0 10px;">אחרי הרשמה ב-twilio.com, הדבק כאן את הפרטים מהקונסולה - בלי צורך לגעת בקוד.</p>
+        <div class="field-group">
+          <label>Account SID</label>
+          <input type="text" id="setTwilioSid" placeholder="AC...">
+        </div>
+        <div class="field-group">
+          <label>Auth Token נוכחי</label>
+          <input type="text" id="setTwilioTokenCurrent" disabled>
+        </div>
+        <div class="field-group">
+          <label>החלפה ל-Auth Token חדש (רשות - השאר/י ריק כדי לא לשנות)</label>
+          <input type="text" id="setTwilioTokenNew" placeholder="Auth Token חדש">
+        </div>
+        <div class="field-group">
+          <label>מספר טלפון Twilio</label>
+          <input type="text" id="setTwilioPhone" placeholder="+1XXXXXXXXXX">
+        </div>
+        <button class="btn btn-sm" id="testTwilioBtn" type="button">🧪 בדוק חיבור Twilio</button>
+        <div id="twilioTestResult" style="margin-top:10px; font-size:12.5px; white-space:pre-line;"></div>
+      </div>
+
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="settingsCancelBtn">ביטול</button>
+      <button class="btn btn-primary" id="settingsSaveBtn">שמור הגדרות</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="manualOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>קביעה ידנית ל<span id="manualCandidateName">-</span></h3>
+      <button class="modal-close" id="manualCloseBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="sub" style="margin:0 0 14px; color:var(--muted); font-size:13px;">
+        לשימוש כשהתיאום בפועל נעשה מחוץ למערכת (למשל טלפונית). לא שולח מייל למועמד באופן אוטומטי -
+        אבל כן ייווצרו (כטיוטות בלבד, לא נשלחות!) שתי טיוטות: אחת למועמד/ת עם קישור להוספת אירוע ליומן,
+        ואחת למי שיבצע את השיחה.
+      </p>
+      <div class="slot-row">
+        <input type="date" id="manualDate">
+        <input type="time" id="manualTime">
+      </div>
+      <textarea id="manualNote" placeholder="הערה (רשות) - למשל 'סוכם טלפונית'" style="width:100%; margin-top:10px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-family:inherit; font-size:13.5px; min-height:60px;"></textarea>
+      <div class="slot-row" style="margin-top:14px;">
+        <input type="text" id="manualCallerName" placeholder="שם מבצע/ת השיחה (רשות, ברירת מחדל: אתה)" style="flex:1;">
+      </div>
+      <div class="slot-row">
+        <input type="email" id="manualCallerEmail" placeholder="מייל מבצע/ת השיחה (רשות, ברירת מחדל: המייל שלך)" style="flex:1;">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="manualCancelBtn">ביטול</button>
+      <button class="btn btn-primary" id="manualSubmitBtn">שמור מועד</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="finalizeOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>אישור סופי ל<span id="finalizeCandidateName">-</span></h3>
+      <button class="modal-close" id="finalizeCloseBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="sub" style="margin:0 0 14px; color:var(--muted); font-size:13px;">
+        ייווצרו (כטיוטות בלבד, לא נשלחות!) שתי טיוטות מייל: אחת למועמד/ת עם קישור להוספת אירוע ליומן,
+        ואחת למי שיבצע את השיחה (עם אירוע + placeholder לחייגן).
+      </p>
+      <div class="slot-row">
+        <input type="text" id="finalizeCallerName" placeholder="שם מבצע/ת השיחה (רשות, ברירת מחדל: אתה)" style="flex:1;">
+      </div>
+      <div class="slot-row">
+        <input type="email" id="finalizeCallerEmail" placeholder="מייל מבצע/ת השיחה (רשות, ברירת מחדל: המייל שלך)" style="flex:1;">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="finalizeCancelBtn">ביטול</button>
+      <button class="btn btn-primary" id="finalizeSubmitBtn">אשר וצור טיוטות</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="resendCallerOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>שלח קישור שיחה - <span id="resendCallerCandidateName">-</span></h3>
+      <button class="modal-close" id="resendCallerCloseBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="sub" style="margin:0 0 14px; color:var(--muted); font-size:13px;">
+        יוצר (כטיוטה בלבד!) מייל חדש עם אירוע היומן + פרטי השיחה, בלי לגעת בתיאום עם המועמד/ת עצמו.
+      </p>
+      <div class="slot-row">
+        <input type="text" id="resendCallerName" placeholder="שם (רשות, ברירת מחדל: אתה)" style="flex:1;">
+      </div>
+      <div class="slot-row">
+        <input type="email" id="resendCallerEmail" placeholder="מייל (רשות, ברירת מחדל: המייל שלך)" style="flex:1;">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="resendCallerCancelBtn">ביטול</button>
+      <button class="btn btn-primary" id="resendCallerSubmitBtn">צור טיוטה</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="callOutcomeOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>עדכון תוצאת שיחה - <span id="callOutcomeCandidateName">-</span></h3>
+      <button class="modal-close" id="callOutcomeCloseBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="sub" style="margin:0 0 14px; color:var(--muted); font-size:13px;">
+        לאחר שביצעת את השיחה ידנית - סמן/י כאן את ההחלטה כדי להמשיך את התהליך.
+      </p>
+      <div class="field-group">
+        <label>החלטה</label>
+        <select id="callOutcomeDecision" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:8px; font-size:13.5px;">
+          <option value="continue">✅ המשך תהליך קליטה</option>
+          <option value="refer_office">🏢 הפניה לגורם נוסף במשרד</option>
+          <option value="refer_institute">🧪 הפניה למכון בדיקה</option>
+          <option value="refer_medical">🩺 הפניה לבדיקות רפואיות</option>
+          <option value="freeze">⏸ הקפאת קליטה</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>הערה (רשות)</label>
+        <textarea id="callOutcomeNote" placeholder="לדוגמה: המועמד מתאים, מפנים לריאיון עם מנהל הצוות..." style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; font-family:inherit; font-size:13.5px; min-height:70px;"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="callOutcomeCancelBtn">ביטול</button>
+      <button class="btn btn-primary" id="callOutcomeSubmitBtn">שמור תוצאה</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="attachCvOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>צירוף קו״ח - <span id="attachCvCandidateName">-</span></h3>
+      <button class="modal-close" id="attachCvCloseBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="sub" style="margin:0 0 14px; color:var(--muted); font-size:13px;">
+        הקובץ יישמר ויקושר למועמד/ת - <b>בלי</b> בדיקת AI אוטומטית. תנאי הסף עדיין דורשים החלטה ידנית שלך.
+      </p>
+      <div class="upload-drop" id="attachCvDropZone">
+        <div class="icon">📎</div>
+        <div>גרור/י קובץ קו"ח לכאן, או לחצ/י לבחירה</div>
+        <div class="field-hint">PDF, DOCX, DOC, תמונה או טקסט</div>
+        <div class="filename" id="attachCvFileName"></div>
+        <input type="file" id="attachCvFileInput" accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png" style="display:none;">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="attachCvCancelBtn">ביטול</button>
+      <button class="btn btn-primary" id="attachCvSubmitBtn">צרף קובץ</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="scheduleOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>הצעת מועדים ל<span id="modalCandidateName">-</span></h3>
+      <button class="modal-close" id="modalCloseBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="sub" style="margin:0 0 14px; color:var(--muted); font-size:13px;" id="modalMinSlotsHint">
+        חובה לבחור מועדים - הם ייכללו בטיוטת המייל שתישלח למועמד/ת לבחירה.
+      </p>
+      <div id="modalSlotsWrap"></div>
+      <button type="button" class="btn btn-sm" id="modalAddSlotBtn">+ הוסף מועד</button>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="modalCancelBtn">ביטול</button>
+      <button class="btn btn-primary" id="modalSubmitBtn">צור טיוטת מייל</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let DATA = null;
+let slotRowCounter = 0;
+let currentScheduleFileId = null;
+let currentScheduleBtn = null;
+
+function addModalSlotRow(prefillDate, prefillTime){
+  slotRowCounter++;
+  const id = 'mslot_' + slotRowCounter;
+  const wrap = document.getElementById('modalSlotsWrap');
+  const row = document.createElement('div');
+  row.className = 'slot-row';
+  row.id = id;
+  row.innerHTML =
+    '<input type="date" class="slot-date" value="' + (prefillDate || '') + '">' +
+    '<input type="time" class="slot-time" value="' + (prefillTime || '') + '">' +
+    '<button type="button" class="remove-slot" data-row="' + id + '">✕ הסר</button>';
+  wrap.appendChild(row);
+  updateModalRemoveButtonsState();
+}
+
+function updateModalRemoveButtonsState(){
+  const rows = document.querySelectorAll('#modalSlotsWrap .slot-row');
+  const disable = rows.length <= ((DATA && DATA.minProposedSlots) || 2);
+  rows.forEach(function(r){
+    r.querySelector('.remove-slot').disabled = disable;
+  });
+}
+
+document.getElementById('modalSlotsWrap').addEventListener('click', function(e){
+  const btn = e.target.closest('.remove-slot');
+  if (!btn || btn.disabled) return;
+  document.getElementById(btn.getAttribute('data-row')).remove();
+  updateModalRemoveButtonsState();
+});
+
+document.getElementById('modalAddSlotBtn').addEventListener('click', function(){
+  addModalSlotRow();
+});
+
+function getModalFilledSlots(){
+  const rows = document.querySelectorAll('#modalSlotsWrap .slot-row');
+  const slots = [];
+  rows.forEach(function(r){
+    const date = r.querySelector('.slot-date').value;
+    const time = r.querySelector('.slot-time').value;
+    if (date && time) slots.push({ date: date, time: time });
+  });
+  return slots;
+}
+
+function openScheduleModal(fileId, candidateName, btnEl){
+  currentScheduleFileId = fileId;
+  currentScheduleBtn = btnEl;
+  document.getElementById('modalCandidateName').textContent = candidateName || 'מועמד/ת';
+  document.getElementById('modalSlotsWrap').innerHTML = '';
+  const minSlots = (DATA && DATA.minProposedSlots) || 2;
+  document.getElementById('modalMinSlotsHint').textContent =
+    'חובה לבחור לפחות ' + minSlots + ' מועד' + (minSlots > 1 ? 'ים' : '') + ' - הם ייכללו בטיוטת המייל שתישלח למועמד/ת לבחירה.';
+  for (let i = 0; i < minSlots; i++) addModalSlotRow();
+  document.getElementById('scheduleOverlay').classList.add('show');
+}
+
+function closeScheduleModal(){
+  document.getElementById('scheduleOverlay').classList.remove('show');
+  currentScheduleFileId = null;
+  currentScheduleBtn = null;
+}
+
+document.getElementById('modalCloseBtn').addEventListener('click', closeScheduleModal);
+document.getElementById('modalCancelBtn').addEventListener('click', closeScheduleModal);
+document.getElementById('scheduleOverlay').addEventListener('click', function(e){
+  if (e.target.id === 'scheduleOverlay') closeScheduleModal();
+});
+
+document.getElementById('modalSubmitBtn').addEventListener('click', function(){
+  const slots = getModalFilledSlots();
+  const minSlots = (DATA && DATA.minProposedSlots) || 2;
+  if (slots.length < minSlots){
+    showToast('יש למלא לפחות ' + minSlots + ' מועד' + (minSlots > 1 ? 'ים' : '') + ' מלא' + (minSlots > 1 ? 'ים' : '') + ' (תאריך ושעה)');
+    return;
+  }
+  submitSchedule(currentScheduleFileId, slots, currentScheduleBtn);
+});
+
+// ---- מודאל קביעה ידנית ----
+let currentManualFileId = null;
+
+function openManualModal(fileId, candidateName){
+  currentManualFileId = fileId;
+  document.getElementById('manualCandidateName').textContent = candidateName || 'מועמד/ת';
+  document.getElementById('manualDate').value = '';
+  document.getElementById('manualTime').value = '';
+  document.getElementById('manualNote').value = '';
+  const defaults = (DATA && DATA.callerDefaults) || {};
+  document.getElementById('manualCallerName').value = defaults.name || '';
+  document.getElementById('manualCallerEmail').value = defaults.email || '';
+  document.getElementById('manualOverlay').classList.add('show');
+}
+
+function closeManualModal(){
+  document.getElementById('manualOverlay').classList.remove('show');
+  currentManualFileId = null;
+}
+
+document.getElementById('manualCloseBtn').addEventListener('click', closeManualModal);
+document.getElementById('manualCancelBtn').addEventListener('click', closeManualModal);
+document.getElementById('manualOverlay').addEventListener('click', function(e){
+  if (e.target.id === 'manualOverlay') closeManualModal();
+});
+
+document.getElementById('manualSubmitBtn').addEventListener('click', function(){
+  const date = document.getElementById('manualDate').value;
+  const time = document.getElementById('manualTime').value;
+  const note = document.getElementById('manualNote').value;
+  const callerName = document.getElementById('manualCallerName').value;
+  const callerEmail = document.getElementById('manualCallerEmail').value;
+
+  if (!date || !time){
+    showToast('יש לבחור תאריך ושעה');
+    return;
+  }
+
+  closeManualModal();
+  showWorking('קובע מועד ויוצר טיוטות...', 'יומן + חייגן');
+
+  google.script.run
+    .withSuccessHandler(function(res){
+      hideWorking();
+      showToast(res && res.message ? res.message : 'נשמר');
+      loadData();
+    })
+    .withFailureHandler(function(err){
+      hideWorking();
+      showToast('שגיאה: ' + (err.message || err));
+    })
+    .setManualSchedule(currentManualFileId, date, time, note, callerName, callerEmail);
+});
+
+// ---- מודאל אישור סופי ----
+let currentFinalizeFileId = null;
+let currentFinalizeBtn = null;
+
+function openFinalizeModal(fileId, candidateName, btnEl){
+  currentFinalizeFileId = fileId;
+  currentFinalizeBtn = btnEl;
+  document.getElementById('finalizeCandidateName').textContent = candidateName || 'מועמד/ת';
+  const defaults = (DATA && DATA.callerDefaults) || {};
+  document.getElementById('finalizeCallerName').value = defaults.name || '';
+  document.getElementById('finalizeCallerEmail').value = defaults.email || '';
+  document.getElementById('finalizeOverlay').classList.add('show');
+}
+
+function closeFinalizeModal(){
+  document.getElementById('finalizeOverlay').classList.remove('show');
+  currentFinalizeFileId = null;
+  currentFinalizeBtn = null;
+}
+
+document.getElementById('finalizeCloseBtn').addEventListener('click', closeFinalizeModal);
+document.getElementById('finalizeCancelBtn').addEventListener('click', closeFinalizeModal);
+document.getElementById('finalizeOverlay').addEventListener('click', function(e){
+  if (e.target.id === 'finalizeOverlay') closeFinalizeModal();
+});
+
+document.getElementById('finalizeSubmitBtn').addEventListener('click', function(){
+  const callerName = document.getElementById('finalizeCallerName').value;
+  const callerEmail = document.getElementById('finalizeCallerEmail').value;
+  closeFinalizeModal();
+  showWorking('יוצר טיוטות סיום...', 'יומן + חייגן');
+
+  google.script.run
+    .withSuccessHandler(function(res){
+      hideWorking();
+      showToast(res && res.message ? res.message : 'בוצע');
+      loadData();
+    })
+    .withFailureHandler(function(err){
+      hideWorking();
+      showToast('שגיאה: ' + (err.message || err));
+    })
+    .finalizeScheduling(currentFinalizeFileId, callerName, callerEmail);
+});
+
+// ---- מודאל שליחת קישור שיחה למייל אחר ----
+let currentResendCallerFileId = null;
+
+function openResendCallerModal(fileId, candidateName){
+  currentResendCallerFileId = fileId;
+  document.getElementById('resendCallerCandidateName').textContent = candidateName || 'מועמד/ת';
+  const defaults = (DATA && DATA.callerDefaults) || {};
+  document.getElementById('resendCallerName').value = defaults.name || '';
+  document.getElementById('resendCallerEmail').value = defaults.email || '';
+  document.getElementById('resendCallerOverlay').classList.add('show');
+}
+
+function closeResendCallerModal(){
+  document.getElementById('resendCallerOverlay').classList.remove('show');
+  currentResendCallerFileId = null;
+}
+
+document.getElementById('resendCallerCloseBtn').addEventListener('click', closeResendCallerModal);
+document.getElementById('resendCallerCancelBtn').addEventListener('click', closeResendCallerModal);
+document.getElementById('resendCallerOverlay').addEventListener('click', function(e){
+  if (e.target.id === 'resendCallerOverlay') closeResendCallerModal();
+});
+
+document.getElementById('resendCallerSubmitBtn').addEventListener('click', function(){
+  const callerName = document.getElementById('resendCallerName').value;
+  const callerEmail = document.getElementById('resendCallerEmail').value;
+
+  closeResendCallerModal();
+  showWorking('יוצר טיוטה...');
+
+  google.script.run
+    .withSuccessHandler(function(res){
+      hideWorking();
+      showToast(res && res.message ? res.message : 'בוצע');
+      loadData();
+    })
+    .withFailureHandler(function(err){
+      hideWorking();
+      showToast('שגיאה: ' + (err.message || err));
+    })
+    .resendCallerLink(currentResendCallerFileId, callerName, callerEmail);
+});
+
+// ---- מודאל עדכון תוצאת שיחה ----
+let currentCallOutcomeFileId = null;
+
+function openCallOutcomeModal(fileId, candidateName){
+  currentCallOutcomeFileId = fileId;
+  document.getElementById('callOutcomeCandidateName').textContent = candidateName || 'מועמד/ת';
+  const candidate = (DATA.candidates || []).find(function(c){ return c.fileId === fileId; });
+  if (candidate && candidate.callOutcome) {
+    document.getElementById('callOutcomeDecision').value = candidate.callOutcome.decision || 'continue';
+    document.getElementById('callOutcomeNote').value = candidate.callOutcome.note || '';
+  } else {
+    document.getElementById('callOutcomeDecision').value = 'continue';
+    document.getElementById('callOutcomeNote').value = '';
+  }
+  document.getElementById('callOutcomeOverlay').classList.add('show');
+}
+
+function closeCallOutcomeModal(){
+  document.getElementById('callOutcomeOverlay').classList.remove('show');
+  currentCallOutcomeFileId = null;
+}
+
+document.getElementById('callOutcomeCloseBtn').addEventListener('click', closeCallOutcomeModal);
+document.getElementById('callOutcomeCancelBtn').addEventListener('click', closeCallOutcomeModal);
+document.getElementById('callOutcomeOverlay').addEventListener('click', function(e){
+  if (e.target.id === 'callOutcomeOverlay') closeCallOutcomeModal();
+});
+
+document.getElementById('callOutcomeSubmitBtn').addEventListener('click', function(){
+  const decision = document.getElementById('callOutcomeDecision').value;
+  const note = document.getElementById('callOutcomeNote').value;
+  const fileId = currentCallOutcomeFileId;
+
+  closeCallOutcomeModal();
+  showWorking('שומר תוצאת שיחה...');
+
+  google.script.run
+    .withSuccessHandler(function(res){
+      hideWorking();
+      showToast(res && res.message ? res.message : 'נשמר');
+      loadData();
+    })
+    .withFailureHandler(function(err){
+      hideWorking();
+      showToast('שגיאה: ' + (err.message || err));
+    })
+    .updateCallOutcome(fileId, decision, note);
+});
+
+// ---- מודאל צירוף קו״ח (בלי AI) ----
+let currentAttachCvFileId = null;
+let selectedAttachCvFile = null;
+
+function openAttachCvModal(fileId, candidateName){
+  currentAttachCvFileId = fileId;
+  selectedAttachCvFile = null;
+  document.getElementById('attachCvCandidateName').textContent = candidateName || 'מועמד/ת';
+  document.getElementById('attachCvFileName').textContent = '';
+  document.getElementById('attachCvFileInput').value = '';
+  document.getElementById('attachCvOverlay').classList.add('show');
+}
+
+function closeAttachCvModal(){
+  document.getElementById('attachCvOverlay').classList.remove('show');
+  currentAttachCvFileId = null;
+}
+
+document.getElementById('attachCvCloseBtn').addEventListener('click', closeAttachCvModal);
+document.getElementById('attachCvCancelBtn').addEventListener('click', closeAttachCvModal);
+document.getElementById('attachCvOverlay').addEventListener('click', function(e){
+  if (e.target.id === 'attachCvOverlay') closeAttachCvModal();
+});
+
+const attachCvDropZone = document.getElementById('attachCvDropZone');
+const attachCvFileInput = document.getElementById('attachCvFileInput');
+
+attachCvDropZone.addEventListener('click', function(){ attachCvFileInput.click(); });
+attachCvDropZone.addEventListener('dragover', function(e){ e.preventDefault(); attachCvDropZone.classList.add('dragover'); });
+attachCvDropZone.addEventListener('dragleave', function(){ attachCvDropZone.classList.remove('dragover'); });
+attachCvDropZone.addEventListener('drop', function(e){
+  e.preventDefault();
+  attachCvDropZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleAttachCvFile_(e.dataTransfer.files[0]);
+});
+attachCvFileInput.addEventListener('change', function(e){
+  if (e.target.files.length) handleAttachCvFile_(e.target.files[0]);
+});
+
+function handleAttachCvFile_(file){
+  selectedAttachCvFile = file;
+  document.getElementById('attachCvFileName').textContent = '📎 ' + file.name;
+}
+
+document.getElementById('attachCvSubmitBtn').addEventListener('click', function(){
+  if (!selectedAttachCvFile) {
+    showToast('יש לבחור קובץ');
+    return;
+  }
+  const fileId = currentAttachCvFileId;
+  const file = selectedAttachCvFile;
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const base64 = e.target.result.split(',')[1];
+    closeAttachCvModal();
+    showWorking('מצרף קובץ...', file.name);
+    google.script.run
+      .withSuccessHandler(function(res){
+        hideWorking();
+        showToast(res && res.message ? res.message : 'צורף בהצלחה');
+        loadData();
+      })
+      .withFailureHandler(function(err){
+        hideWorking();
+        showToast('שגיאה: ' + (err.message || err));
+      })
+      .attachCvFile(fileId, base64, file.type || 'application/octet-stream', file.name);
+  };
+  reader.readAsDataURL(file);
+});
+
+let checkingFileIds = new Set();  // מועמדים שמחכים לתשובה - יוצגו עם "בודק עדכון..." בזמן הסריקה ברקע
+let justUpdatedFileIds = new Set(); // מועמדים שהשתנו בבדיקה האחרונה - יודגשו לרגע ברינדור הבא
+let openDetailFileIds = new Set(); // מועמדים שה"פרטים" שלהם פתוחים כרגע - נשמר כדי לשרוד רינדור מחדש
+
+/**
+ * כרטיסי סקלטון לקבצי קו"ח שהועלו/נמצאים בתיקיית הקליטה אבל עדיין לא סיימו עיבוד
+ * (עוד לא נכנסו ל-DB) - נותן משוב מיידי "משהו בדרך", לא רק ריק/שום דבר.
+ */
+function renderPendingSkeletons_(count){
+  const shown = Math.min(count, 5); // תקרה - לא מציפים אם יש עשרות ממתינים
+  const card =
+    '<div class="skeleton-card pending-skeleton">' +
+      '<div class="pending-skeleton-label">📄 קו"ח חדש מתקבל - מתחיל עיבוד...</div>' +
+      '<div class="skeleton-line" style="width:35%; height:16px;"></div>' +
+      '<div class="skeleton-line" style="width:60%;"></div>' +
+    '</div>';
+  return '<div class="skeleton-wrap">' + card.repeat(shown) + '</div>';
+}
+
+function renderSkeletonCards_(){
+  const card =
+    '<div class="skeleton-card">' +
+      '<div class="skeleton-stepper">' +
+        Array(6).fill('<span class="skeleton-dot"></span>').join('<span class="skeleton-connector"></span>') +
+      '</div>' +
+      '<div class="skeleton-line" style="width:35%; height:16px;"></div>' +
+      '<div class="skeleton-line" style="width:60%;"></div>' +
+      '<div class="skeleton-line" style="width:40%;"></div>' +
+    '</div>';
+  return '<div class="skeleton-wrap">' + card.repeat(3) + '</div>';
+}
+
+let loadGeneration = 0; // "מספר דור" - כל loadData מקבל מספר עולה; רק התשובה עם המספר
+                         // הגבוה ביותר שנוצר מותר לה לעדכן את המסך (מונע race condition
+                         // כשבקשה ישנה חוזרת אחרי בקשה חדשה יותר ודורסת אותה זמנית)
+
+function loadData(){
+  const isInitialLoad = !DATA;
+  const refreshBtn = document.getElementById('refreshBtn');
+
+  loadGeneration++;
+  const myGen = loadGeneration;
+
+  if (isInitialLoad) {
+    document.getElementById('tableWrap').innerHTML = renderSkeletonCards_();
+  } else {
+    // רענון (לא כניסה ראשונה): כבר יש נתונים בדפדפן - מציגים מיד "בודק עדכון..." על
+    // השורות הרלוונטיות, בלי לחכות בכלל לתשובת השרת. זה רק ויזואלי (0 המתנה),
+    // הנתונים האמיתיים עדיין יגיעו כרגיל בהמשך ויחליפו את זה.
+    justUpdatedFileIds = new Set();
+    computeCheckingFileIds_();
+    renderTable();
+  }
+
+  refreshBtn.disabled = true;
+  refreshBtn.classList.add('refreshing');
+  refreshBtn.innerHTML = '<span class="mini-spin">🔄</span> טוען...';
+
+  // שלב 1: הבאת נתונים טריים מהשרת (מהיר, מקומי בלבד - בלי סריקת Gmail)
+  google.script.run
+    .withSuccessHandler(function(data){
+      if (myGen !== loadGeneration) return; // בקשה חדשה יותר כבר יצאה - מתעלמים מהתשובה הזו
+      DATA = data;
+      justUpdatedFileIds = new Set();
+      computeCheckingFileIds_();
+      renderAll(); // המשתמש רואה תוצאות מיד, עם "בודק עדכון..." על השורות הרלוונטיות
+      if (isInitialLoad) setupAutoRefreshIntervals_(); // מפעילים את הרענון האוטומטי לפי ההגדרות, רק פעם אחת
+      checkForUpdatesInBackground_(myGen); // שלב 2 (בדיקת Gmail) - תמיד רץ, גם ברענון ידני וגם אוטומטי
+    })
+    .withFailureHandler(function(err){
+      if (myGen !== loadGeneration) return;
+      finishRefreshUi_();
+      if (isInitialLoad) {
+        document.getElementById('tableWrap').innerHTML = '<div class="empty">שגיאה בטעינת נתונים: ' + (err.message || err) + '</div>';
+      } else {
+        showToast('שגיאה ברענון: ' + (err.message || err));
+      }
+    })
+    .getDashboardData();
+}
+
+/**
+ * שלב 2: בודק בפועל מול Gmail אם יש תשובות/עדכונים חדשים (סריקה אחת יעילה, לא לכל מועמד בנפרד).
+ * מדגיש רק את השורות שבאמת השתנו, בלי לגעת בשאר התצוגה שכבר מוצגת מהשלב הראשון.
+ * myGen - מספר הדור שהתחיל את השרשרת הזו - אם עד שהתשובה חוזרת כבר יצא loadData חדש
+ * יותר, כל השרשרת הזו פשוט נזנחת בשקט (לא נוגעת ב-UI בכלל).
+ */
+function checkForUpdatesInBackground_(myGen){
+  const refreshBtn = document.getElementById('refreshBtn');
+  refreshBtn.innerHTML = '<span class="mini-spin">🔄</span> בודק תשובות חדשות...';
+
+  google.script.run
+    .withSuccessHandler(function(res){
+      if (myGen !== loadGeneration) return;
+      const updatedIds = (res && res.updatedFileIds) || [];
+      checkingFileIds.clear();
+
+      if (!updatedIds.length) {
+        finishRefreshUi_();
+        renderTable(); // רק כדי להסיר את סמני "בודק..." מהשורות
+        return;
+      }
+
+      justUpdatedFileIds = new Set(updatedIds);
+      // יש שינוי אמיתי ב-DB - שולפים מידע טרי (כולל השדות שהתעדכנו) ומרעננים
+      google.script.run
+        .withSuccessHandler(function(freshData){
+          if (myGen !== loadGeneration) return;
+          DATA = freshData;
+          finishRefreshUi_();
+          renderAll(); // השורות שהשתנו יודגשו כאן
+          setTimeout(function(){ justUpdatedFileIds = new Set(); }, 50);
+        })
+        .withFailureHandler(function(err){
+          if (myGen !== loadGeneration) return;
+          finishRefreshUi_();
+          showToast('שגיאה בטעינת עדכונים: ' + (err.message || err));
+        })
+        .getDashboardData();
+    })
+    .withFailureHandler(function(err){
+      if (myGen !== loadGeneration) return;
+      checkingFileIds.clear();
+      finishRefreshUi_();
+      renderTable();
+      showToast('שגיאה בבדיקת עדכונים: ' + (err.message || err));
+    })
+    .checkForScheduleUpdates();
+}
+
+/**
+ * מחשב אילו מועמדים "ממתינים לתשובה" - אלו שבאמת עשויים להשתנות בסריקה הבאה,
+ * ולכן ראוי להראות עליהם אינדיקציית "בודק עדכון..." בעמודת המצב.
+ */
+function computeCheckingFileIds_(){
+  checkingFileIds = new Set();
+  (DATA.candidates || []).forEach(function(c){
+    const s = c.scheduling;
+    if (s && !s.confirmedSlot && !s.declinedAllSlots && !s.needsReview) {
+      checkingFileIds.add(c.fileId);
+    }
+  });
+}
+
+function finishRefreshUi_(){
+  const refreshBtn = document.getElementById('refreshBtn');
+  refreshBtn.disabled = false;
+  refreshBtn.classList.remove('refreshing');
+  refreshBtn.innerHTML = '🔄 רענון';
+}
+
+/**
+ * מחליפה את תג ה-favicon לגמרי (לא רק href) - חלק מהדפדפנים לא "קולטים" רענון
+ * פביקון רק משינוי href על תג קיים (מטמון תמונת הטאב), אבל תמיד קולטים תג חדש.
+ */
+function setFavicon_(url){
+  const old = document.getElementById('faviconLink');
+  if (old) old.remove();
+  const link = document.createElement('link');
+  link.id = 'faviconLink';
+  link.rel = 'icon';
+  link.href = url;
+  document.head.appendChild(link);
+}
+
+function renderAutomationStatusChips_(){
+  const rs = DATA.refreshSettings || {};
+  const minutesLabel = function(m){ return m === 1 ? 'כל דקה' : (m === 60 ? 'כל שעה' : 'כל ' + m + ' דק׳'); };
+  const chips = [
+    { on: !!rs.cvIntakeEnabled, label: 'קליטת קו״ח', minutes: rs.cvIntakeMinutes || 5 },
+    { on: !!rs.dashboardRefreshEnabled, label: 'Gmail + דשבורד', minutes: rs.dashboardRefreshMinutes || 5 }
+  ];
+  document.getElementById('automationStatusChips').innerHTML = chips.map(function(c){
+    return '<button type="button" class="automation-status-btn' + (c.on ? ' on' : '') + '" data-open-settings="1" title="לחץ לפתיחת הגדרות">' +
+      '<span class="dot"></span>' + c.label + ' - ' + (c.on ? minutesLabel(c.minutes) : 'כבוי') + '</button>';
+  }).join('');
+}
+
+function renderAll(){
+  renderSystemBanners_();
+  renderAutomationStatusChips_();
+
+  const branding = DATA.branding || {};
+  if (branding.companyName) {
+    document.getElementById('companyBranding').style.display = 'flex';
+    document.getElementById('companyNameSpan').textContent = branding.companyName;
+  } else {
+    document.getElementById('companyBranding').style.display = 'none';
+  }
+  const logoBox = document.getElementById('topbarLogoBox');
+  if (branding.companyLogoUrl) {
+    document.getElementById('companyLogoImg').src = branding.companyLogoUrl;
+    logoBox.style.display = 'flex';
+  } else {
+    logoBox.style.display = 'none';
+  }
+  if (branding.companyFaviconUrl) {
+    setFavicon_(branding.companyFaviconUrl);
+  }
+
+  const pct = DATA.stats.total > 0 ? Math.round((DATA.stats.eligible / DATA.stats.total) * 100) : 0;
+  renderTopbarMessages_(pct);
+
+  renderTable();
+  renderErrors();
+  renderLog();
+}
+
+/**
+ * פאנל "הודעות מערכת" - מרקיז אופקי רציף (CSS, לא JS) - כל ההודעות (זמן עדכון +
+ * KPI) זזות ברצף בבת אחת, לא פריט בודד שמתחלף. בעתיד יתערבבו כאן גם התראות
+ * אמיתיות, לא רק סיכום סטטי.
+ */
+function renderTopbarMessages_(pct){
+  const s = DATA.stats;
+  const items = [
+    'עודכן ' + formatDateTime(DATA.generatedAt),
+    'סה"כ נקלטו: ' + s.total,
+    'עברו סף: ' + s.eligible,
+    'נדחו: ' + s.rejected,
+    'ממתין/שגיאה: ' + s.pending + '/' + s.errors,
+    'אחוז עוברי סף: ' + pct + '%'
+  ];
+  document.getElementById('topbarTickerContent').textContent = items.join('   •   ');
+}
+
+function renderSystemBanners_(){
+  const wrap = document.getElementById('systemStatusBanners');
+  const s = DATA.systemStatus || {};
+  let html = '';
+
+  if (s.quotaPausedUntil) {
+    html += '<div class="system-banner warn">⏸ <b>מכסת Gemini היומית מוצתה</b> - האוטומציה תתחדש לבד סביב ' + formatDateTime(s.quotaPausedUntil) + '.</div>';
+  }
+
+  wrap.innerHTML = html;
+}
+
+let sortField = null; // null = סדר ברירת מחדל (חדש למעלה, כמו שמגיע מהשרת)
+let sortDir = 'asc';
+
+const SORT_MENU_OPTIONS = [
+  { field: null, dir: 'asc', label: 'ברירת מחדל (חדש למעלה)' },
+  { field: 'fullName', dir: 'asc', label: 'שם (א-ת)' },
+  { field: 'fullName', dir: 'desc', label: 'שם (ת-א)' },
+  { field: 'processedAt', dir: 'desc', label: 'תאריך עיבוד (חדש-ישן)' },
+  { field: 'processedAt', dir: 'asc', label: 'תאריך עיבוד (ישן-חדש)' },
+  { field: 'lastActivity', dir: 'desc', label: 'פעילות אחרונה (חדש-ישן)' },
+  { field: 'lastActivity', dir: 'asc', label: 'פעילות אחרונה (ישן-חדש)' }
+];
+
+function renderSortMenu_(){
+  const dd = document.getElementById('sortMenuDropdown');
+  dd.innerHTML = SORT_MENU_OPTIONS.map(function(opt){
+    const isActive = opt.field === sortField && opt.dir === sortDir;
+    return '<button type="button" class="' + (isActive ? 'active' : '') + '" data-field="' + (opt.field || '') + '" data-dir="' + opt.dir + '">' +
+      (isActive ? '✓ ' : '') + opt.label + '</button>';
+  }).join('');
+}
+
+document.getElementById('sortMenuBtn').addEventListener('click', function(e){
+  e.stopPropagation();
+  renderSortMenu_();
+  document.getElementById('sortMenuDropdown').classList.toggle('show');
+});
+
+document.getElementById('sortMenuDropdown').addEventListener('click', function(e){
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  sortField = btn.getAttribute('data-field') || null;
+  sortDir = btn.getAttribute('data-dir');
+  document.getElementById('sortMenuDropdown').classList.remove('show');
+  renderTable();
+});
+
+document.addEventListener('click', function(e){
+  const dd = document.getElementById('sortMenuDropdown');
+  if (dd.classList.contains('show') && !dd.contains(e.target) && e.target.id !== 'sortMenuBtn') {
+    dd.classList.remove('show');
+  }
+});
+
+let renderedSignatures = {}; // fileId -> חתימת התוכן האחרונה שנבנתה עבורו - הבסיס להשוואה
+
+/**
+ * בונה tbody מ-HTML string. tbody לא יכול להיווצר ישירות מ-innerHTML של div רגיל
+ * (הדפדפן פשוט זורק תגיות טבלה מחוץ להקשר טבלה) - הטריק: לבנות דרך table זמני.
+ */
+function createTbodyFromHtml_(tbodyHtmlString){
+  const tempTable = document.createElement('table');
+  tempTable.innerHTML = tbodyHtmlString;
+  return tempTable.querySelector('tbody');
+}
+
+/**
+ * בונה את ה-HTML המלא (עטוף ב-tbody משלו) עבור מועמד בודד - סרגל+שורה+פרטים+מרווח.
+ */
+function buildCandidateGroupHtml_(c, elig, isChecking, justUpdated){
+  const e = c.extracted || {};
+  let badge = '<span class="badge badge-warn">ממתין לבדיקת סף</span>';
+  if (c.noCv) badge = '<span class="badge" style="background:#f1f2f4; color:var(--muted);" title="לא צורף קובץ קו&quot;ח - דורש החלטה ידנית">⚪ ללא קו״ח</span>';
+  else if (elig && elig.eligible === true) badge = '<span class="badge badge-ok" title="' + escapeHtml(elig.overallReason || '') + '">עבר סף</span>';
+  else if (elig && elig.eligible === false) badge = '<span class="badge badge-bad" title="' + escapeHtml(elig.overallReason || '') + '">נדחה</span>';
+
+  const rowFlashClass = justUpdated ? ' row-flash-update' : '';
+  let statusExtras = '';
+  if (justUpdated) {
+    statusExtras += '<div class="row-updated-badge">✓ התקבל עדכון עכשיו - נתונים עדכניים</div>';
+  } else if (isChecking) {
+    statusExtras += '<div class="row-checking-badge"><span class="mini-spin">🔄</span> בודק אם התקבלה תשובה...</div>';
+  }
+
+  return '<tbody data-fileid="' + escapeHtml(c.fileId) + '">' +
+    '<tr class="stepper-row"><td colspan="5">' + renderStageStepper_(c) + '</td></tr>' +
+    '<tr class="' + rowStatusClass_(c, elig) + rowFlashClass + '">' +
+    '<td class="stepper-cell">' + renderStageStepper_(c) + '</td>' +
+    '<td data-label="שם" class="name-td"><div class="name-cell">' + escapeHtml(e.fullName || '—') +
+      '<div class="sub">' +
+        '<a href="https://drive.google.com/file/d/' + encodeURIComponent(c.cvFileId || c.fileId) + '/view" target="_blank" rel="noopener" ' +
+        'class="file-icon-link" title="' + escapeHtml(c.cvFileName || c.fileName || 'פתח קובץ') + '">📄</a>' +
+        '<a href="#" class="toggle-details" data-fileid="' + escapeHtml(c.fileId) + '">פרטים ▾</a>' +
+      '</div></div></td>' +
+    '<td data-label="פרטי קשר"><div class="contact-cell">' +
+      '<div>' + escapeHtml(e.phone || '—') + '</div>' +
+      '<div class="sub">' + escapeHtml(e.email || '—') + '</div>' +
+    '</div></td>' +
+    '<td data-label="תאריך עיבוד">' + formatDateTime(c.processedAt) + '</td>' +
+    '<td data-label="פעילות אחרונה">' + formatDateTime(getLastActivityDate_(c)) + '</td>' +
+    '<td data-label="מצב"><div class="status-line">' + badge + statusExtras + '</div>' + renderActionCell_(c, elig) + '</td>' +
+    '</tr>' +
+    '<tr class="detail-row" id="detail-' + escapeHtml(c.fileId) + '">' +
+      '<td colspan="5"><div class="detail-inner">' + buildDetailContent_(c) + '</div></td>' +
+    '</tr>' +
+    '<tr class="spacer-row"><td colspan="5"></td></tr>' +
+    '</tbody>';
+}
+
+function renderTable(){
+  const wrap = document.getElementById('tableWrap');
+  const pendingCount = (DATA && DATA.stats) ? DATA.stats.pending : 0;
+  const pendingHtml = pendingCount > 0 ? renderPendingSkeletons_(pendingCount) : '';
+
+  if (!DATA || !DATA.candidates.length){
+    renderedSignatures = {};
+    wrap.innerHTML = pendingHtml + (pendingCount > 0 ? '' : '<div class="empty">אין עדיין מועמדים בתהליך.</div>');
+    return;
+  }
+
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const eligFilter = document.getElementById('eligibilityFilter').value;
+
+  let rows = DATA.candidates.filter(function(c){
+    if (q) {
+      const e = c.extracted || {};
+      const matchesSearch = [e.fullName, e.phone, e.email, c.fileName].filter(Boolean).join(' ').toLowerCase().indexOf(q) !== -1;
+      if (!matchesSearch) return false;
+    }
+    if (eligFilter === 'true' && !(c.eligibility && c.eligibility.eligible === true)) return false;
+    if (eligFilter === 'false' && !(c.eligibility && c.eligibility.eligible === false)) return false;
+    if (eligFilter === 'pending' && c.eligibility) return false;
+    return true;
+  });
+
+  if (sortField) {
+    rows = rows.slice().sort(function(a, b){
+      const va = getSortValue_(a, sortField);
+      const vb = getSortValue_(b, sortField);
+      const cmp = String(va).localeCompare(String(vb), 'he');
+      return sortDir === 'asc' ? cmp : -cmp;
+    });
+  }
+
+  if (!rows.length){
+    renderedSignatures = {};
+    wrap.innerHTML = pendingHtml + '<div class="empty">לא נמצאו תוצאות.</div>';
+    return;
+  }
+
+  // מוודאים שיש מבנה יציב: div לסקלטון הממתינים + table אחד עם thead קבוע
+  let pendingArea = wrap.querySelector('#pendingSkeletonArea');
+  let tableEl = wrap.querySelector('table.candidates-table');
+  if (!tableEl) {
+    wrap.innerHTML = '<div id="pendingSkeletonArea"></div><table class="candidates-table"><thead>' + buildTheadHtml_() + '</thead></table>';
+    pendingArea = wrap.querySelector('#pendingSkeletonArea');
+    tableEl = wrap.querySelector('table.candidates-table');
+  } else {
+    tableEl.querySelector('thead').innerHTML = buildTheadHtml_(); // זול - תמיד מתעדכן
+  }
+  pendingArea.innerHTML = pendingHtml; // גם זול - לא מחזיק מצב שצריך לשמר
+
+  const newFileIds = {};
+  rows.forEach(function(c){ newFileIds[c.fileId] = true; });
+
+  // מסירים tbody-ים של מועמדים שכבר לא ברשימה הנוכחית (סוננו/נמחקו)
+  Array.from(tableEl.querySelectorAll('tbody[data-fileid]')).forEach(function(tb){
+    const fid = tb.getAttribute('data-fileid');
+    if (!newFileIds[fid]) {
+      tb.remove();
+      delete renderedSignatures[fid];
+    }
+  });
+
+  let anchor = tableEl.querySelector('thead'); // מצביע על מה שאחריו התוכן הבא צריך לשבת
+  rows.forEach(function(c){
+    const elig = c.eligibility;
+    const isChecking = checkingFileIds.has(c.fileId);
+    const justUpdated = justUpdatedFileIds.has(c.fileId);
+    // חתימה מצומצמת - שדות שקובעים מה מוצג בשורה, בלי activityLog/hrNote *המלאים*
+    // (שיכולים להתעדכן ברקע גם כשכלום אמיתי לא השתנה, וזה היה גורם למחיקת עריכה
+    // פעילה בטעות) - אבל *אורך* היומן כן נכלל, כדי שהוספת רשומה חדשה (למשל דרך
+    // "הוסף ליומן") בכל זאת תגרום לרינדור מחדש ותציג את הרשומה החדשה.
+    const sigObj = {
+      fileName: c.fileName, processedAt: c.processedAt, extracted: c.extracted,
+      eligibility: c.eligibility, scheduling: c.scheduling, callOutcome: c.callOutcome,
+      noCv: c.noCv, cvFileId: c.cvFileId
+    };
+    const activityLogLength = c.activityLog ? c.activityLog.length : 0;
+    const signature = JSON.stringify(sigObj) + '|' + isChecking + '|' + justUpdated + '|' + activityLogLength;
+
+    let tbodyEl = tableEl.querySelector('tbody[data-fileid="' + c.fileId + '"]');
+    const needsRebuild = !tbodyEl || renderedSignatures[c.fileId] !== signature;
+
+    // הגנה כללית: אם יש כרגע פוקוס פעיל על שדה בתוך הכרטיס הזה (יומן/פרטי קשר/כל טופס
+    // אחר) - דוחים את הרינדור מחדש, לא בונים עכשיו. שומר על מה שהמשתמש באמצע להקליד,
+    // בלי צורך "לתפור" כל שדה חדש בנפרד. ה-signature לא מתעדכן, כך שהרינדור הבא ינסה שוב.
+    const active = document.activeElement;
+    const isTypingHere = tbodyEl && active &&
+      (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT') &&
+      tbodyEl.contains(active);
+
+    if (needsRebuild && isTypingHere) {
+      // מדלגים על הכרטיס הזה הפעם - לא נוגעים בו בכלל
+    } else if (needsRebuild) {
+      const freshTbody = createTbodyFromHtml_(buildCandidateGroupHtml_(c, elig, isChecking, justUpdated));
+      if (tbodyEl) {
+        tbodyEl.replaceWith(freshTbody); // מחליף רק את המועמד הזה - שאר ה-DOM לא נוגע
+      } else {
+        anchor.after(freshTbody);
+      }
+      tbodyEl = freshTbody;
+      renderedSignatures[c.fileId] = signature;
+    } else if (tbodyEl.previousElementSibling !== anchor) {
+      anchor.after(tbodyEl); // לא השתנה בתוכן, רק זז במיקום (מיון) - מזיזים בלי לבנות מחדש
+    }
+    anchor = tbodyEl;
+  });
+
+  // משחזרים "פרטים" שהיו פתוחים - רק רלוונטי ל-tbody-ים שכן נבנו מחדש (הקיימים כבר
+  // שומרים את מצבם כי לא נגענו בהם בכלל)
+  openDetailFileIds.forEach(function(fileId){
+    const row = document.getElementById('detail-' + fileId);
+    const link = document.querySelector('a.toggle-details[data-fileid="' + fileId + '"]');
+    if (row) { row.classList.add('open'); }
+    if (link) { link.textContent = 'פרטים ▴'; }
+  });
+}
+
+function buildDetailContent_(c){
+  const e = c.extracted || {};
+  const elig = c.eligibility;
+
+  let html = '<div class="detail-box">';
+
+  // ---- 1. יומן פעילות - ראשון, כי זה מה שבאמת עובדים איתו ----
+  html += '<div class="detail-section"><h4>יומן פעילות</h4>';
+
+  if (c.hrNote && c.hrNote.text) {
+    html += '<div class="overall-reason" style="margin-bottom:10px;">📌 הערה קודמת (לפני השדרוג): ' + escapeHtml(c.hrNote.text) + '</div>';
+  }
+
+  html += '<div class="journal-composer" data-fileid="' + escapeHtml(c.fileId) + '">' +
+    '<span class="contact-actions-slot" data-fileid="' + escapeHtml(c.fileId) + '">' +
+    '<button type="button" class="contact-edit-toggle-btn journal-edit-toggle-btn" data-fileid="' + escapeHtml(c.fileId) + '" title="ערוך" aria-label="ערוך">✏️</button>' +
+    '<button type="button" class="contact-save-btn add-journal-btn" data-fileid="' + escapeHtml(c.fileId) + '" aria-label="הוסף ליומן" title="הוסף ליומן" style="display:none;">✓</button>' +
+    '<button type="button" class="contact-cancel-btn journal-cancel-btn" data-fileid="' + escapeHtml(c.fileId) + '" aria-label="בטל" title="בטל" style="display:none;">✕</button>' +
+    '</span>' +
+    '<select class="journal-type-select" data-fileid="' + escapeHtml(c.fileId) + '" disabled>' +
+    '<option value="general" selected>כללי</option>' +
+    '<option value="call">שיחה</option>' +
+    '<option value="email">מייל</option>' +
+    '<option value="reminder">תזכורת</option>' +
+    '</select>' +
+    '<input type="text" class="journal-text-input" data-fileid="' + escapeHtml(c.fileId) + '" disabled placeholder="לדוגמה: הופנה ע&quot;י דנה, מכיר את הצוות...">' +
+    '<input type="datetime-local" class="journal-followup-input" data-fileid="' + escapeHtml(c.fileId) + '" disabled style="display:none;">' +
+    '</div>';
+
+  if (c.activityLog && c.activityLog.length) {
+    html += '<ul class="activity-log" style="margin-top:12px;">';
+    c.activityLog.slice().reverse().forEach(function(a){
+      const iconMap = {
+        draft_created: '📝', draft_sent: '📤', candidate_confirmed: '✅', candidate_declined: '🔁',
+        needs_review: '⚠️', hr_finalized: '🔒', hr_manual_schedule: '🔒',
+        calendar_draft_candidate: '📅', calendar_draft_caller: '📅',
+        hr_override_rejection: '⏭️', schedule_overwritten: '♻️',
+        caller_draft_resent: '✉️', rejection_draft_created: '❌', contact_info_edited: '✏️',
+        call_outcome_updated: '📋', hr_journal: '💬', cv_attached: '📎'
+      };
+      const icon = iconMap[a.event] || '•';
+      html += '<li>' + icon + ' <span class="activity-time">' + formatDateTime(a.timestamp) + '</span> - ' + escapeHtml(a.details || a.event) +
+        (a.followUpAt ? ' <span class="basis-tag">⏰ תזכורת: ' + formatDateTime(a.followUpAt) + '</span>' : '') + '</li>';
+    });
+    html += '</ul>';
+  } else {
+    html += '<p class="sub" style="font-size:12.5px; color:var(--muted); margin:10px 0 0;">אין עדיין רשומות.</p>';
+  }
+  html += '</div>';
+
+  // ---- 2. פרטי קשר - שורה קומפקטית עם מצב תצוגה/עריכה ----
+  html += '<div class="detail-section"><h4>פרטי קשר</h4>' +
+    '<div class="contact-block" data-fileid="' + escapeHtml(c.fileId) + '">' +
+    '<div class="contact-view">' +
+    '<span class="contact-actions-slot"><button type="button" class="contact-edit-toggle-btn" title="ערוך פרטי קשר" aria-label="ערוך פרטי קשר">✏️</button></span>' +
+    '<span class="contact-view-label">שם:</span><span class="contact-view-val">' + escapeHtml(e.fullName || '—') + '</span>' +
+    '<span class="contact-view-label">טלפון:</span><span class="contact-view-val">' + escapeHtml(e.phone || '—') + '</span>' +
+    '<span class="contact-view-label">מייל:</span><span class="contact-view-val">' + escapeHtml(e.email || '—') + '</span>' +
+    '<span class="contact-view-label">טלפון משני:</span><span class="contact-view-val">' + escapeHtml(e.phone2 || '—') + '</span>' +
+    '<span class="contact-view-label">מייל משני:</span><span class="contact-view-val">' + escapeHtml(e.email2 || '—') + '</span>' +
+    '</div>' +
+    '<div class="contact-edit-row" style="display:none;">' +
+    '<span class="contact-actions-slot">' +
+    '<button type="button" class="contact-save-btn save-contact-btn" data-fileid="' + escapeHtml(c.fileId) + '" aria-label="שמור">✓</button>' +
+    '<button type="button" class="contact-cancel-btn" aria-label="בטל">✕</button>' +
+    '</span>' +
+    '<input type="text" class="contact-edit-name" value="' + escapeHtml(e.fullName || '') + '" placeholder="שם מלא">' +
+    '<input type="tel" class="contact-edit-phone" value="' + escapeHtml(e.phone || '') + '" placeholder="טלפון">' +
+    '<input type="email" class="contact-edit-email" value="' + escapeHtml(e.email || '') + '" placeholder="מייל">' +
+    '<input type="tel" class="contact-edit-phone2" value="' + escapeHtml(e.phone2 || '') + '" placeholder="טלפון משני">' +
+    '<input type="email" class="contact-edit-email2" value="' + escapeHtml(e.email2 || '') + '" placeholder="מייל משני">' +
+    '</div>' +
+    '</div></div>';
+
+  // ---- 3. פרטי קורות חיים ----
+  html += '<div class="detail-section"><h4>פרטי קורות חיים</h4><div class="detail-grid">' +
+    '<div><b>השכלה:</b> ' + escapeHtml(e.education || '—') + '</div>' +
+    '<div><b>שנות ניסיון:</b> ' + escapeHtml(e.yearsExperience != null ? e.yearsExperience : '—') + '</div>' +
+    '<div><b>תפקיד אחרון:</b> ' + escapeHtml(e.lastRole || '—') + '</div>' +
+    '<div><b>שפות:</b> ' + escapeHtml(Array.isArray(e.languages) ? e.languages.join(', ') : (e.languages || '—')) + '</div>' +
+    '<div><b>ידע במחשבים:</b> ' + escapeHtml(e.computerSkills || '—') + '</div>' +
+    '<div><b>שנות לימוד:</b> ' + escapeHtml(e.yearsOfEducation != null ? e.yearsOfEducation : '—') + '</div>' +
+    '</div></div>';
+
+  // ---- 4. פירוט בדיקת תנאי סף ----
+  if (elig && elig.perCriterion) {
+    html += '<div class="detail-section"><h4>פירוט בדיקת תנאי סף</h4><ul class="criteria-list">';
+    elig.perCriterion.forEach(function(pc){
+      const icon = pc.pass ? '✅' : '❌';
+      const basisLabel = { explicit: 'נאמר במפורש', inferred: 'הוסק בהיגיון', missing: 'מידע חסר' }[pc.basis] || pc.basis || '';
+      html += '<li>' + icon + ' <b>תנאי ' + escapeHtml(pc.id) + ':</b> ' + escapeHtml(pc.reason || '') +
+        (basisLabel ? ' <span class="basis-tag">(' + escapeHtml(basisLabel) + ')</span>' : '') + '</li>';
+    });
+    html += '</ul>';
+    if (elig.overallReason) {
+      html += '<div class="overall-reason">' + escapeHtml(elig.overallReason) + '</div>';
+    }
+    html += '</div>';
+  }
+
+  // ---- 5. תאריכים - שורה קטנה בתחתית, לא סעיף שלם ----
+  html += '<div class="dates-footer">' +
+    'תאריך עיבוד: ' + formatDateTime(c.processedAt) + ' &nbsp;·&nbsp; פעילות אחרונה: ' + formatDateTime(getLastActivityDate_(c)) +
+    '</div>';
+
+  html += '</div>';
+  return html;
+}
+
+/**
+ * קובעת את צבע פס הסטטוס בצד השורה - סריקה ויזואלית מהירה בלי לקרוא badge.
+ * bad = דורש תשומת לב, warn = ממתין לפעולה (שלך או של המועמד), ok = סגור, neutral = עדיין בעיבוד.
+ */
+/**
+ * תאריך הפעילות האחרונה בפועל - מהרשומה האחרונה ביומן הפעילות אם קיימת, אחרת תאריך העיבוד הראשוני.
+ * שימושי יותר מ"תאריך עיבוד" לצורך מעקב CRM - מראה מתי משהו קרה אחרון, לא רק מתי נוצר.
+ */
+const SORTABLE_COLUMNS = [
+  { field: 'fullName', label: 'שם' },
+  { field: null, label: 'פרטי קשר' },
+  { field: 'processedAt', label: 'תאריך עיבוד' },
+  { field: 'lastActivity', label: 'פעילות אחרונה' },
+  { field: null, label: 'מצב' }
+];
+
+function buildTheadHtml_(){
+  return '<tr>' + SORTABLE_COLUMNS.map(function(col){
+    if (!col.field) return '<th>' + col.label + '</th>';
+    const arrow = sortField === col.field ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ' ⇅';
+    return '<th class="sortable-th" data-sort-field="' + col.field + '">' + col.label +
+      '<span class="sort-arrow">' + arrow + '</span></th>';
+  }).join('') + '</tr>';
+}
+
+function getSortValue_(c, field){
+  if (field === 'fullName') return (c.extracted && c.extracted.fullName) || '';
+  if (field === 'processedAt') return c.processedAt || '';
+  if (field === 'lastActivity') return getLastActivityDate_(c) || '';
+  return '';
+}
+
+function getLastActivityDate_(c){
+  if (c.activityLog && c.activityLog.length) {
+    return c.activityLog[c.activityLog.length - 1].timestamp;
+  }
+  return c.processedAt;
+}
+
+const CANDIDATE_STAGES = [
+  { key: 'intake',     label: 'קליטה' },
+  { key: 'screening',  label: 'בדיקת סף' },
+  { key: 'proposal',   label: 'הצעת מועדים' },
+  { key: 'confirmed',  label: 'אישור מועמד' },
+  { key: 'finalized',  label: 'תיאום סופי' },
+  { key: 'awaitingCall', label: 'ממתין לשיחה' },
+  { key: 'called',     label: 'שיחה בוצעה' },
+  { key: 'decision',   label: 'החלטה' }
+];
+
+/**
+ * מחשב את השלב הנוכחי של מועמד (אינדקס 0-7 ב-CANDIDATE_STAGES) ואם יש מצב חריג
+ * (נדחה/ביקש מועד אחר/דורש בדיקה) - לא עוצר את הסרגל, רק מסמן איפה זה "תקוע".
+ */
+function computeCandidateStage_(c){
+  const s = c.scheduling;
+  const elig = c.eligibility;
+
+  if (!elig) return { index: 0, stuck: false };
+  if (elig.eligible === false && !s) return { index: 1, stuck: true, reason: 'נדחה - ממתין להחלטה' };
+  if (!s) return { index: 1, stuck: false };
+  if (s.declinedAllSlots) return { index: 2, stuck: true, reason: 'המועמד ביקש מועד חלופי' };
+  if (s.needsReview) return { index: 2, stuck: true, reason: 'דורש בדיקה ידנית' };
+  if (!s.confirmedSlot) return { index: 2, stuck: false };
+  if (!s.finalizedByHR) return { index: 3, stuck: false };
+  if (c.callOutcome && c.callOutcome.completed) return { index: 7, stuck: false };
+  return { index: 5, stuck: false }; // תואם סופית, ממתין למועד השיחה בפועל
+}
+
+function renderStageStepper_(c){
+  const stage = computeCandidateStage_(c);
+  let html = '<div class="stage-stepper">';
+  CANDIDATE_STAGES.forEach(function(s, i){
+    let cls = 'stage-step';
+    if (i < stage.index) cls += ' done';
+    else if (i === stage.index) cls += stage.stuck ? ' stuck' : ' current';
+    html += '<div class="' + cls + '"' + (i === stage.index && stage.stuck ? ' title="' + escapeHtml(stage.reason) + '"' : '') + '>' +
+      '<div class="stage-circle">' + (i < stage.index ? '✓' : (i + 1)) + '</div>' +
+      '<div class="stage-label">' + escapeHtml(s.label) + (i === stage.index && stage.stuck ? ' ⚠' : '') + '</div>' +
+      '</div>';
+  });
+  html += '</div>';
+  return html;
+}
+
+function rowStatusClass_(c, elig){
+  const s = c.scheduling;
+  if (s && s.needsReview) return 'row-bad';
+  if (s && s.declinedAllSlots) return 'row-bad';
+  if (s && s.draftStillPending === true) return 'row-bad';
+  if (s && s.confirmedSlot && s.finalizedByHR) return 'row-ok';
+  if (s && s.confirmedSlot && !s.finalizedByHR) return 'row-warn';
+  if (s) return 'row-warn'; // טיוטה נשלחה, ממתין לתשובת מועמד
+  if (elig && elig.eligible === false) return 'row-warn'; // נדחה - ממתין להחלטה/מייל דחייה
+  if (elig && elig.eligible === true) return 'row-warn'; // עבר סף - ממתין ל"המשך תהליך"
+  return 'row-neutral'; // עדיין בבדיקת סף
+}
+
+function renderActionCell_(c, elig){
+  const e = c.extracted || {};
+  const fullName = e.fullName || 'מועמד/ת';
+
+  if (!c.scheduling) {
+    if (c.noCv) {
+      const primary = '<button class="btn btn-sm btn-primary" data-action="continue" data-fileid="' + escapeHtml(c.fileId) + '" data-fullname="' + escapeHtml(fullName) + '">בכל זאת להמשך גיוס</button>';
+      const secondary = '<button class="btn btn-sm" data-action="attach-cv" data-fileid="' + escapeHtml(c.fileId) + '" data-fullname="' + escapeHtml(fullName) + '">📎 צרף קו״ח</button>';
+      return '<div style="margin-top:8px;">' + primary + '</div>' + buildMoreActionsDetails_(secondary);
+    }
+    if (elig && elig.eligible === false) {
+      const primary = '<button class="btn btn-sm btn-primary" data-action="continue" data-fileid="' + escapeHtml(c.fileId) + '" data-fullname="' + escapeHtml(fullName) + '">בכל זאת להמשך גיוס</button>';
+      const secondary = '<button class="btn btn-sm" data-action="reject-email" data-fileid="' + escapeHtml(c.fileId) + '" data-fullname="' + escapeHtml(fullName) + '">שלח הודעת דחייה</button>';
+      return '<div style="margin-top:8px;">' + primary + '</div>' + buildMoreActionsDetails_(secondary);
+    }
+    const stillPending = !elig; // עדיין לא עבר בדיקת סף בכלל
+    return '<div style="margin-top:8px;"><button class="btn btn-sm btn-primary" ' + (stillPending ? 'disabled' : '') +
+      ' data-action="continue" data-fileid="' + escapeHtml(c.fileId) + '" data-fullname="' + escapeHtml(fullName) + '">המשך תהליך</button></div>';
+  }
+
+  const pendingFinalize = c.scheduling.confirmedSlot && !c.scheduling.finalizedByHR && !c.scheduling.needsReview;
+  const isFinalized = c.scheduling.confirmedSlot && c.scheduling.finalizedByHR;
+  const hasCallOutcome = c.callOutcome && c.callOutcome.completed;
+
+  let primaryHtml = '';
+  let secondaryHtml = '';
+  let outcomeHtml = '';
+
+  if (pendingFinalize) {
+    primaryHtml = '<button class="btn btn-sm btn-primary" data-action="finalize" data-fileid="' + escapeHtml(c.fileId) + '" data-fullname="' + escapeHtml(fullName) + '">אשר וסיים תיאום</button>';
+  }
+  if (isFinalized && !hasCallOutcome) {
+    primaryHtml = '<button class="btn btn-sm btn-primary" data-action="call-outcome" data-fileid="' + escapeHtml(c.fileId) + '" data-fullname="' + escapeHtml(fullName) + '">✅ עדכן תוצאת שיחה</button>';
+  }
+  if (isFinalized) {
+    secondaryHtml += '<button class="btn btn-sm" data-action="resend-caller" data-fileid="' + escapeHtml(c.fileId) + '" data-fullname="' + escapeHtml(fullName) + '">✉️ שלח קישור שיחה למייל אחר</button>';
+  }
+  if (hasCallOutcome) {
+    outcomeHtml = '<div style="margin-top:8px;"><span class="badge badge-ok" title="' + escapeHtml(c.callOutcome.note || '') + '">' +
+      '📋 ' + escapeHtml(c.callOutcome.decisionLabel) + '</span></div>';
+    secondaryHtml += '<button class="btn btn-sm" data-action="call-outcome" data-fileid="' + escapeHtml(c.fileId) + '" data-fullname="' + escapeHtml(fullName) + '">ערוך תוצאת שיחה</button>';
+  }
+  secondaryHtml += '<button class="btn btn-sm" data-action="continue" data-fileid="' + escapeHtml(c.fileId) + '" data-fullname="' + escapeHtml(fullName) + '">שלח הצעה חדשה</button>' +
+    '<button class="btn btn-sm" data-action="manual" data-fileid="' + escapeHtml(c.fileId) + '" data-fullname="' + escapeHtml(fullName) + '">קבע ידנית</button>';
+  if (c.noCv) {
+    secondaryHtml += '<button class="btn btn-sm" data-action="attach-cv" data-fileid="' + escapeHtml(c.fileId) + '" data-fullname="' + escapeHtml(fullName) + '">📎 צרף קו״ח</button>';
+  }
+
+  const primaryBlock = primaryHtml ? '<div style="margin-top:8px;">' + primaryHtml + '</div>' : '';
+  return renderSchedulingStatus_(c.scheduling) + primaryBlock + outcomeHtml + buildMoreActionsDetails_(secondaryHtml);
+}
+
+/**
+ * עוטף פעולות משניות (פחות דחופות) ב-<details> מתקפל - ברירת מחדל סגור, כדי שהכרטיס/שורה
+ * לא יתמלאו בכפתורים. עובד בכל הגדלי מסך (ל-native, בלי JS נוסף), מודגש יותר במובייל.
+ */
+function buildMoreActionsDetails_(itemsHtml){
+  if (!itemsHtml) return '';
+  return '<details class="row-more-actions">' +
+    '<summary>עוד פעולות ▾</summary>' +
+    '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">' + itemsHtml + '</div>' +
+    '</details>';
+}
+
+function renderSchedulingStatus_(scheduling){
+  let statusHtml;
+
+  if (scheduling.needsReview) {
+    const claimed = scheduling.claimedSlot ? (scheduling.claimedSlot.date + ' ' + scheduling.claimedSlot.time) : '?';
+    statusHtml = '<span class="badge badge-bad" title="' + escapeHtml(scheduling.reviewReason || '') + '">⚠ דורש בדיקה - מועד לא תואם (' + escapeHtml(claimed) + ')</span>';
+
+  } else if (scheduling.confirmedSlot && scheduling.finalizedByHR) {
+    const source = scheduling.manualOverride ? ' (ידני)' : '';
+    statusHtml = '<span class="badge badge-ok">✓ מתואם סופית' + source + ': ' +
+      escapeHtml(scheduling.confirmedSlot.date) + ' ' + escapeHtml(scheduling.confirmedSlot.time) + '</span>';
+
+  } else if (scheduling.confirmedSlot && !scheduling.finalizedByHR) {
+    statusHtml = '<span class="badge badge-warn">מועד אושר ע"י מועמד/ת: ' +
+      escapeHtml(scheduling.confirmedSlot.date) + ' ' + escapeHtml(scheduling.confirmedSlot.time) +
+      ' - ממתין לאישור סופי שלך</span>';
+
+  } else if (scheduling.declinedAllSlots) {
+    statusHtml = '<span class="badge badge-bad">ביקש/ה מועד חלופי</span>';
+  } else if (scheduling.draftStillPending === true) {
+    statusHtml = '<span class="badge badge-bad">📤 טיוטה עדיין לא נשלחה - תלוי בך!</span>';
+  } else {
+    statusHtml = '<span class="badge badge-warn">ממתין לתשובת מועמד/ת</span>';
+  }
+
+  if (scheduling.candidateNote && scheduling.candidateNote.hasNote) {
+    statusHtml += '<div style="margin-top:6px;font-size:12px;color:var(--brand);cursor:help;" title="' +
+      escapeHtml(scheduling.candidateNote.note) + '">📝 יש הערה מהמועמד/ת</div>';
+  }
+
+  return statusHtml;
+}
+
+function renderErrors(){
+  const panel = document.getElementById('errorsPanel');
+  const list = document.getElementById('errList');
+  if (!DATA.errorFiles.length){ panel.style.display = 'none'; return; }
+  panel.style.display = '';
+  list.innerHTML = DATA.errorFiles.map(function(f){
+    return '<li><span>' + escapeHtml(f.name) + '</span><span class="muted">' + formatDateTime(f.lastUpdated) + '</span></li>';
+  }).join('');
+}
+
+function renderLog(){
+  const list = document.getElementById('logList');
+  if (!DATA.recentLog.length){
+    list.innerHTML = '<li class="muted" style="padding:16px 18px;">אין רשומות לוג עדיין.</li>';
+    return;
+  }
+  list.innerHTML = DATA.recentLog.map(function(l){
+    return '<li><span class="log-dot ' + l.level + '"></span>' +
+      '<span class="log-time">' + formatDateTime(l.timestamp) + '</span>' +
+      '<span>' + escapeHtml(l.message) + '</span></li>';
+  }).join('');
+}
+
+function submitSchedule(fileId, slots, btnEl){
+  closeScheduleModal();
+  showWorking('יוצר טיוטת מייל...', 'שולח בקשה ל-Gmail');
+
+  google.script.run
+    .withSuccessHandler(function(res){
+      hideWorking();
+      showToast(res && res.message ? res.message : 'בוצע');
+      if (btnEl){
+        btnEl.disabled = true;
+        btnEl.textContent = 'טיוטה נוצרה ✓';
+      }
+      loadData(); // רענון כדי לשקף את מצב ה-scheduling שנשמר ב-DB
+    })
+    .withFailureHandler(function(err){
+      hideWorking();
+      showToast('שגיאה: ' + (err.message || err));
+    })
+    .continueProcess(fileId, slots);
+}
+
+document.getElementById('refreshBtn').addEventListener('click', function(){ loadData(); });
+
+document.getElementById('tableWrap').addEventListener('change', function(e){
+  if (!e.target.classList.contains('journal-type-select')) return;
+  const fileId = e.target.getAttribute('data-fileid');
+  const followUpInput = document.querySelector('.journal-followup-input[data-fileid="' + fileId + '"]');
+  if (followUpInput) {
+    const isReminder = e.target.value === 'reminder';
+    followUpInput.style.display = isReminder ? '' : 'none';
+    followUpInput.disabled = !isReminder;
+  }
+});
+
+document.getElementById('tableWrap').addEventListener('click', function(e){
+  const sortTh = e.target.closest('th.sortable-th');
+  if (sortTh) {
+    const field = sortTh.getAttribute('data-sort-field');
+    if (sortField === field) {
+      sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+      sortField = field;
+      sortDir = 'asc';
+    }
+    renderTable();
+    return;
+  }
+
+  const toggleLink = e.target.closest('a.toggle-details');
+  if (toggleLink) {
+    e.preventDefault();
+    const fileId = toggleLink.getAttribute('data-fileid');
+    const row = document.getElementById('detail-' + fileId);
+    const isOpen = row.classList.contains('open');
+    row.classList.toggle('open', !isOpen);
+    toggleLink.textContent = isOpen ? 'פרטים ▾' : 'פרטים ▴';
+    if (isOpen) { openDetailFileIds.delete(fileId); } else { openDetailFileIds.add(fileId); }
+    return;
+  }
+
+  const journalEditToggleBtn = e.target.closest('.journal-edit-toggle-btn');
+  if (journalEditToggleBtn) {
+    const fileId = journalEditToggleBtn.getAttribute('data-fileid');
+    const typeSelect = document.querySelector('.journal-type-select[data-fileid="' + fileId + '"]');
+    const textEl = document.querySelector('.journal-text-input[data-fileid="' + fileId + '"]');
+    typeSelect.disabled = false;
+    textEl.disabled = false;
+    if (typeSelect.value === 'reminder') {
+      document.querySelector('.journal-followup-input[data-fileid="' + fileId + '"]').disabled = false;
+    }
+    journalEditToggleBtn.style.display = 'none';
+    document.querySelector('.add-journal-btn[data-fileid="' + fileId + '"]').style.display = '';
+    document.querySelector('.journal-cancel-btn[data-fileid="' + fileId + '"]').style.display = '';
+    textEl.focus();
+    return;
+  }
+
+  const journalCancelBtn = e.target.closest('.journal-cancel-btn');
+  if (journalCancelBtn) {
+    const fileId = journalCancelBtn.getAttribute('data-fileid');
+    const typeSelect = document.querySelector('.journal-type-select[data-fileid="' + fileId + '"]');
+    const textEl = document.querySelector('.journal-text-input[data-fileid="' + fileId + '"]');
+    const followUpInput = document.querySelector('.journal-followup-input[data-fileid="' + fileId + '"]');
+    typeSelect.value = 'general';
+    typeSelect.disabled = true;
+    textEl.value = '';
+    textEl.disabled = true;
+    followUpInput.value = '';
+    followUpInput.disabled = true;
+    followUpInput.style.display = 'none';
+    journalCancelBtn.style.display = 'none';
+    document.querySelector('.add-journal-btn[data-fileid="' + fileId + '"]').style.display = 'none';
+    document.querySelector('.journal-edit-toggle-btn[data-fileid="' + fileId + '"]').style.display = '';
+    return;
+  }
+
+  const addJournalBtn = e.target.closest('.add-journal-btn');
+  if (addJournalBtn) {
+    const fileId = addJournalBtn.getAttribute('data-fileid');
+    const type = document.querySelector('.journal-type-select[data-fileid="' + fileId + '"]').value;
+    const textEl = document.querySelector('.journal-text-input[data-fileid="' + fileId + '"]');
+    const text = textEl.value.trim();
+    const followUpInput = document.querySelector('.journal-followup-input[data-fileid="' + fileId + '"]');
+    const followUpAt = followUpInput ? followUpInput.value : '';
+
+    if (!text) {
+      showToast('יש להזין טקסט');
+      return;
+    }
+    if (type === 'reminder' && !followUpAt) {
+      showToast('לתזכורת יש לבחור תאריך ושעה');
+      return;
+    }
+
+    // עדכון אופטימי - מציגים את הרשומה מיד בצד הלקוח, בלי לחכות לתשובת השרת (שיכולה
+    // לקחת כמה שניות). השרת עדיין נקרא ברקע לשמירה אמיתית + אימות מול המקור.
+    const typeLabels = { general: 'כללי', call: 'שיחה', email: 'מייל', reminder: 'תזכורת' };
+    const candidate = (DATA.candidates || []).find(function(c){ return c.fileId === fileId; });
+    if (candidate) {
+      if (!candidate.activityLog) candidate.activityLog = [];
+      const optimisticEntry = {
+        timestamp: new Date().toISOString(), event: 'hr_journal',
+        details: '[' + (typeLabels[type] || typeLabels.general) + '] ' + text
+      };
+      if (type === 'reminder' && followUpAt) optimisticEntry.followUpAt = followUpAt;
+      candidate.activityLog.push(optimisticEntry);
+      renderTable(); // מציג מיד - אותו tbody מתעדכן בלבד (וגם נבנה מחדש עם טופס ריק), בזכות ה-diffing
+    }
+
+    showToast('נוסף ליומן');
+
+    google.script.run
+      .withSuccessHandler(function(){
+        loadData(); // מאמת מול השרת ברקע - מיישר קו אם יש הבדל (למשל timestamp מדויק)
+      })
+      .withFailureHandler(function(err){
+        showToast('שגיאה בשמירה בשרת: ' + (err.message || err) + ' - רענן כדי לוודא');
+        loadData();
+      })
+      .addHrJournalEntry(fileId, type, text, followUpAt || null);
+    return;
+  }
+
+  const contactEditToggleBtn = e.target.closest('.contact-edit-toggle-btn');
+  if (contactEditToggleBtn) {
+    const block = contactEditToggleBtn.closest('.contact-block');
+    block.querySelector('.contact-view').style.display = 'none';
+    block.querySelector('.contact-edit-row').style.display = '';
+    return;
+  }
+
+  const contactCancelBtn = e.target.closest('.contact-cancel-btn');
+  if (contactCancelBtn) {
+    const block = contactCancelBtn.closest('.contact-block');
+    block.querySelector('.contact-edit-row').style.display = 'none';
+    block.querySelector('.contact-view').style.display = '';
+    return;
+  }
+
+  const saveContactBtn = e.target.closest('.save-contact-btn');
+  if (saveContactBtn) {
+    const fileId = saveContactBtn.getAttribute('data-fileid');
+    const container = saveContactBtn.closest('.detail-box');
+    const fullName = container.querySelector('.contact-edit-name').value.trim();
+    const phone = container.querySelector('.contact-edit-phone').value.trim();
+    const email = container.querySelector('.contact-edit-email').value.trim();
+    const phone2 = container.querySelector('.contact-edit-phone2').value.trim();
+    const email2 = container.querySelector('.contact-edit-email2').value.trim();
+
+    // עדכון אופטימי - מציגים מיד, לא מחכים לשרת (בדיוק כמו ביומן פעילות)
+    const candidate = (DATA.candidates || []).find(function(c){ return c.fileId === fileId; });
+    if (candidate) {
+      if (!candidate.extracted) candidate.extracted = {};
+      candidate.extracted.fullName = fullName;
+      candidate.extracted.phone = phone;
+      candidate.extracted.email = email;
+      candidate.extracted.phone2 = phone2 || null;
+      candidate.extracted.email2 = email2 || null;
+      renderTable(); // מציג מיד, וגם חוזר אוטומטית למצב תצוגה (הכרטיס נבנה מחדש)
+    }
+    showToast('פרטי הקשר עודכנו');
+
+    google.script.run
+      .withSuccessHandler(function(){
+        loadData(); // מאמת מול השרת ברקע
+      })
+      .withFailureHandler(function(err){
+        showToast('שגיאה בשמירה בשרת: ' + (err.message || err) + ' - רענן כדי לוודא');
+        loadData();
+      })
+      .updateCandidateContactInfo(fileId, fullName, phone, email, phone2, email2);
+    return;
+  }
+
+  const continueBtn = e.target.closest('button[data-action="continue"]');
+  if (continueBtn) {
+    const fileId = continueBtn.getAttribute('data-fileid');
+    const candidate = (DATA.candidates || []).find(function(c){ return c.fileId === fileId; });
+    if (candidate && candidate.scheduling && candidate.scheduling.finalizedByHR && candidate.scheduling.confirmedSlot) {
+      const slotText = candidate.scheduling.confirmedSlot.date + ' ' + candidate.scheduling.confirmedSlot.time;
+      if (!confirm('יש כבר תיאום סופי ל-' + slotText + '. שליחת הצעה חדשה תבטל אותו. להמשיך?')) return;
+    }
+    openScheduleModal(fileId, continueBtn.getAttribute('data-fullname'), continueBtn);
+    return;
+  }
+  const manualBtn = e.target.closest('button[data-action="manual"]');
+  if (manualBtn) {
+    const fileId2 = manualBtn.getAttribute('data-fileid');
+    const candidate2 = (DATA.candidates || []).find(function(c){ return c.fileId === fileId2; });
+    if (candidate2 && candidate2.scheduling && candidate2.scheduling.finalizedByHR && candidate2.scheduling.confirmedSlot) {
+      const slotText2 = candidate2.scheduling.confirmedSlot.date + ' ' + candidate2.scheduling.confirmedSlot.time;
+      if (!confirm('יש כבר תיאום סופי ל-' + slotText2 + '. קביעה ידנית חדשה תבטל אותו. להמשיך?')) return;
+    }
+    openManualModal(fileId2, manualBtn.getAttribute('data-fullname'));
+    return;
+  }
+  const finalizeBtn = e.target.closest('button[data-action="finalize"]');
+  if (finalizeBtn) {
+    openFinalizeModal(finalizeBtn.getAttribute('data-fileid'), finalizeBtn.getAttribute('data-fullname'), finalizeBtn);
+    return;
+  }
+  const rejectBtn = e.target.closest('button[data-action="reject-email"]');
+  if (rejectBtn) {
+    const fileId3 = rejectBtn.getAttribute('data-fileid');
+    if (!confirm('ליצור טיוטת מייל דחייה ל-' + rejectBtn.getAttribute('data-fullname') + '?')) return;
+    showWorking('יוצר טיוטת דחייה...');
+    google.script.run
+      .withSuccessHandler(function(res){
+        hideWorking();
+        showToast(res && res.message ? res.message : 'בוצע');
+        loadData();
+      })
+      .withFailureHandler(function(err){
+        hideWorking();
+        showToast('שגיאה: ' + (err.message || err));
+      })
+      .sendRejectionDraft(fileId3);
+    return;
+  }
+  const resendCallerBtn = e.target.closest('button[data-action="resend-caller"]');
+  if (resendCallerBtn) {
+    openResendCallerModal(resendCallerBtn.getAttribute('data-fileid'), resendCallerBtn.getAttribute('data-fullname'));
+    return;
+  }
+  const callOutcomeBtn = e.target.closest('button[data-action="call-outcome"]');
+  if (callOutcomeBtn) {
+    openCallOutcomeModal(callOutcomeBtn.getAttribute('data-fileid'), callOutcomeBtn.getAttribute('data-fullname'));
+    return;
+  }
+  const attachCvBtn = e.target.closest('button[data-action="attach-cv"]');
+  if (attachCvBtn) {
+    openAttachCvModal(attachCvBtn.getAttribute('data-fileid'), attachCvBtn.getAttribute('data-fullname'));
+  }
+});
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 3000);
+}
+
+function formatDateTime(iso){
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'});
+}
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+// ================= Working overlay - spinner מודרני במקום מסך קפוא =================
+
+function showWorking(message, submessage){
+  document.getElementById('workingMessage').textContent = message || 'מעבד...';
+  document.getElementById('workingSubmessage').textContent = submessage || '';
+  document.getElementById('workingOverlay').classList.add('show');
+}
+
+function hideWorking(){
+  document.getElementById('workingOverlay').classList.remove('show');
+}
+
+// ================= מודאל הוספת מועמד/ת (העלאת קובץ / ידנית) =================
+
+let selectedUploadFiles = [];
+
+function openAddCandidateModal(){
+  selectedUploadFiles = [];
+  document.getElementById('uploadFileName').textContent = '';
+  document.getElementById('uploadFileInput').value = '';
+  document.getElementById('manualAddName').value = '';
+  document.getElementById('manualAddPhone').value = '';
+  document.getElementById('manualAddEmail').value = '';
+  document.getElementById('addCandidateOverlay').classList.add('show');
+}
+
+function closeAddCandidateModal(){
+  document.getElementById('addCandidateOverlay').classList.remove('show');
+}
+
+document.getElementById('addCandidateBtn').addEventListener('click', openAddCandidateModal);
+document.getElementById('addCandidateCloseBtn').addEventListener('click', closeAddCandidateModal);
+document.getElementById('addCandidateCancelBtn').addEventListener('click', closeAddCandidateModal);
+document.getElementById('addCandidateOverlay').addEventListener('click', function(e){
+  if (e.target.id === 'addCandidateOverlay') closeAddCandidateModal();
+});
+
+const uploadDropZone = document.getElementById('uploadDropZone');
+const uploadFileInput = document.getElementById('uploadFileInput');
+
+uploadDropZone.addEventListener('click', function(){ uploadFileInput.click(); });
+uploadDropZone.addEventListener('dragover', function(e){ e.preventDefault(); uploadDropZone.classList.add('dragover'); });
+uploadDropZone.addEventListener('dragleave', function(){ uploadDropZone.classList.remove('dragover'); });
+uploadDropZone.addEventListener('drop', function(e){
+  e.preventDefault();
+  uploadDropZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleSelectedFiles_(e.dataTransfer.files);
+});
+uploadFileInput.addEventListener('change', function(e){
+  if (e.target.files.length) handleSelectedFiles_(e.target.files);
+});
+
+function handleSelectedFiles_(fileList){
+  selectedUploadFiles = Array.from(fileList);
+  const names = selectedUploadFiles.map(function(f){ return f.name; }).join(', ');
+  document.getElementById('uploadFileName').textContent =
+    (selectedUploadFiles.length === 1 ? '📎 ' : '📎 ' + selectedUploadFiles.length + ' קבצים: ') + names;
+}
+
+document.getElementById('addCandidateSubmitBtn').addEventListener('click', function(){
+  if (selectedUploadFiles.length) {
+    const filesToUpload = selectedUploadFiles.slice();
+    closeAddCandidateModal();
+    uploadFilesSequentially_(filesToUpload, 0);
+    return;
+  }
+
+  const name = document.getElementById('manualAddName').value.trim();
+  if (!name) {
+    showToast('יש להזין שם מלא, או לבחור קובץ');
+    return;
+  }
+  const phone = document.getElementById('manualAddPhone').value.trim();
+  const email = document.getElementById('manualAddEmail').value.trim();
+  const phone2 = document.getElementById('manualAddPhone2').value.trim();
+  const email2 = document.getElementById('manualAddEmail2').value.trim();
+
+  const phoneDigits = phone.replace(/\D/g, '');
+  if (!phone || phoneDigits.length < 9) {
+    showToast('טלפון לא תקין - נדרשות לפחות 9 ספרות');
+    return;
+  }
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!email || !emailPattern.test(email)) {
+    showToast('כתובת מייל לא תקינה');
+    return;
+  }
+
+  closeAddCandidateModal();
+  showWorking('מוסיף מועמד/ת...');
+  google.script.run
+    .withSuccessHandler(function(res){
+      hideWorking();
+      showToast(res && res.message ? res.message : 'נוסף בהצלחה');
+      loadData();
+    })
+    .withFailureHandler(function(err){
+      hideWorking();
+      showToast('שגיאה: ' + (err.message || err));
+    })
+    .addManualCandidate(name, phone, email, phone2, email2);
+});
+
+/**
+ * מעלה קבצים אחד-אחד (לא בבת אחת) - כדי לא להעמיס על הנעילה של checkNewCVs
+ * שכל העלאה מפעילה מיידית, ולתת התקדמות ברורה ("קובץ 2 מתוך 5").
+ */
+function uploadFilesSequentially_(files, index){
+  if (index >= files.length) {
+    hideWorking();
+    showToast('הועלו ' + files.length + ' קבצים - מתחילים עיבוד ברקע...');
+    loadData();
+    // מפעילים עיבוד בנפרד, בלי לחסום את המשתמש - זה יכול לקחת זמן (Gemini),
+    // אבל המסך כבר חופשי, אפשר להמשיך לעבוד בזמן שזה רץ ברקע
+    google.script.run
+      .withSuccessHandler(function(){ loadData(); })
+      .withFailureHandler(function(){}) // שקט - שגיאות כבר מתועדות בלוג בשרת
+      .triggerImmediateProcessing();
+    return;
+  }
+
+  const file = files[index];
+  showWorking('מעלה קובץ ' + (index + 1) + ' מתוך ' + files.length + '...', file.name);
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const base64 = e.target.result.split(',')[1];
+    google.script.run
+      .withSuccessHandler(function(){
+        uploadFilesSequentially_(files, index + 1);
+      })
+      .withFailureHandler(function(err){
+        showToast('שגיאה בקובץ "' + file.name + '": ' + (err.message || err));
+        uploadFilesSequentially_(files, index + 1); // ממשיכים לקובץ הבא גם אם אחד נכשל
+      })
+      .uploadCandidateFile(base64, file.type || 'application/octet-stream', file.name);
+  };
+  reader.readAsDataURL(file);
+}
+
+// ================= מודאל הגדרות =================
+
+function openSettingsModal(){
+  showWorking('טוען הגדרות...');
+  google.script.run
+    .withSuccessHandler(function(settings){
+      hideWorking();
+      document.getElementById('setCallDuration').value = settings.callDurationMinutes;
+      document.getElementById('setMinSlots').value = settings.minProposedSlots;
+      document.getElementById('setSenderName').value = settings.senderName;
+      document.getElementById('setCallerName').value = settings.callerName;
+      document.getElementById('setCallerEmail').value = settings.callerEmail;
+      document.getElementById('setCallerPhone').value = settings.callerPhone;
+      document.getElementById('setCompanyName').value = settings.companyName || '';
+      if (settings.companyLogoUrl) {
+        document.getElementById('logoPreviewImg').src = settings.companyLogoUrl;
+        document.getElementById('logoPreviewImg').style.display = '';
+        document.getElementById('logoPlaceholder').style.display = 'none';
+        document.getElementById('logoStatusLabel').textContent = '✓ נוכחי';
+        document.getElementById('logoStatusLabel').className = 'image-status-label saved';
+        document.getElementById('logoChooseBtn').textContent = 'החלף תמונה';
+      }
+      if (settings.companyFaviconUrl) {
+        document.getElementById('faviconPreviewImg').src = settings.companyFaviconUrl;
+        document.getElementById('faviconPreviewImg').style.display = '';
+        document.getElementById('faviconPlaceholder').style.display = 'none';
+        document.getElementById('faviconStatusLabel').textContent = '✓ נוכחי';
+        document.getElementById('faviconStatusLabel').className = 'image-status-label saved';
+        document.getElementById('faviconChooseBtn').textContent = 'החלף תמונה';
+      }
+      document.getElementById('setCompanyEmail').value = settings.companyEmail || '';
+      document.getElementById('setCvIntakeEnabled').checked = settings.cvIntakeEnabled !== false;
+      document.getElementById('setCvIntakeMinutes').value = settings.cvIntakeMinutes || 5;
+      document.getElementById('setDashboardRefreshEnabled').checked = settings.dashboardRefreshEnabled !== false;
+      document.getElementById('setDashboardRefreshMinutes').value = settings.dashboardRefreshMinutes || 5;
+      document.getElementById('setApiKeyCurrent').value = settings.apiKeyConfigured ? settings.apiKeyMasked : 'לא מוגדר';
+      document.getElementById('setApiKeyNew').value = '';
+      document.getElementById('setTwilioSid').value = settings.twilioAccountSid || '';
+      document.getElementById('setTwilioTokenCurrent').value = settings.twilioAuthTokenMasked || 'לא מוגדר';
+      document.getElementById('setTwilioTokenNew').value = '';
+      document.getElementById('setTwilioPhone').value = settings.twilioPhoneNumber || '';
+      document.getElementById('twilioStatusBadge').innerHTML = settings.twilioConfigured
+        ? '<span class="badge badge-ok" style="margin-right:6px;">מוגדר</span>'
+        : '<span class="badge badge-warn" style="margin-right:6px;">טרם הוגדר</span>';
+      renderCriteriaEditor_(settings.criteria || []);
+      document.getElementById('settingsOverlay').classList.add('show');
+    })
+    .withFailureHandler(function(err){
+      hideWorking();
+      showToast('שגיאה בטעינת הגדרות: ' + (err.message || err));
+    })
+    .getSettings();
+}
+
+function closeSettingsModal(){
+  document.getElementById('settingsOverlay').classList.remove('show');
+}
+
+document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
+
+document.getElementById('automationStatusChips').addEventListener('click', function(e){
+  if (e.target.closest('[data-open-settings]')) openSettingsModal();
+});
+document.getElementById('settingsCloseBtn').addEventListener('click', closeSettingsModal);
+document.getElementById('settingsCancelBtn').addEventListener('click', closeSettingsModal);
+document.getElementById('settingsOverlay').addEventListener('click', function(e){
+  if (e.target.id === 'settingsOverlay') closeSettingsModal();
+});
+
+let criterionRowCounter = 0;
+
+function renderCriteriaEditor_(criteria){
+  const wrap = document.getElementById('criteriaEditorWrap');
+  wrap.innerHTML = '';
+  criteria.forEach(function(c){ addCriterionRow_(c.id, c.description); });
+}
+
+function addCriterionRow_(id, description){
+  criterionRowCounter++;
+  const rowId = 'crit_' + criterionRowCounter;
+  const wrap = document.getElementById('criteriaEditorWrap');
+  const row = document.createElement('div');
+  row.className = 'criteria-editor-row';
+  row.id = rowId;
+  row.innerHTML =
+    '<input type="hidden" class="crit-id" value="' + (id != null ? id : criterionRowCounter) + '">' +
+    '<input type="text" class="crit-desc" value="' + (description ? description.replace(/"/g,'&quot;') : '') + '" placeholder="תיאור תנאי הסף">' +
+    '<button type="button" data-row="' + rowId + '">✕</button>';
+  wrap.appendChild(row);
+}
+
+document.getElementById('addCriterionBtn').addEventListener('click', function(){
+  addCriterionRow_(criterionRowCounter + 1, '');
+});
+
+document.getElementById('criteriaEditorWrap').addEventListener('click', function(e){
+  if (e.target.tagName === 'BUTTON') {
+    document.getElementById(e.target.getAttribute('data-row')).remove();
+  }
+});
+
+// ---- העלאת לוגו/פביקון החברה - בחירה מציגה תצוגה מקדימה מקומית בלבד; ----
+// ---- ההעלאה בפועל לשרת קורית רק בלחיצה מפורשת על "העלה" ----
+let stagedLogoFile = null;
+let stagedFaviconFile = null;
+
+function setupImageUpload_(chooseBtnId, fileInputId, previewImgId, placeholderId, statusLabelId, confirmRowId, imageType){
+  const chooseBtn = document.getElementById(chooseBtnId);
+  const fileInput = document.getElementById(fileInputId);
+  chooseBtn.addEventListener('click', function(){ fileInput.click(); });
+  fileInput.addEventListener('change', function(e){
+    if (e.target.files.length) stageImageLocally_(e.target.files[0], previewImgId, placeholderId, statusLabelId, confirmRowId, imageType);
+  });
+}
+
+/** מציג תצוגה מקדימה *מקומית* (מהקובץ שנבחר, בלי לגעת בשרת) ושומר את הקובץ לשליחה מאוחרת. */
+function stageImageLocally_(file, previewImgId, placeholderId, statusLabelId, confirmRowId, imageType){
+  if (imageType === 'logo') stagedLogoFile = file; else stagedFaviconFile = file;
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    document.getElementById(previewImgId).src = e.target.result; // תצוגה מקדימה מקומית - עדיין לא הועלה
+    document.getElementById(previewImgId).style.display = '';
+    document.getElementById(placeholderId).style.display = 'none';
+    const label = document.getElementById(statusLabelId);
+    label.textContent = '⏳ תצוגה מקדימה - טרם הועלה';
+    label.className = 'image-status-label staged';
+    document.getElementById(confirmRowId).style.display = 'flex';
+  };
+  reader.readAsDataURL(file);
+}
+
+function uploadStagedImage_(imageType, previewImgId, statusLabelId, confirmRowId, chooseBtnId, confirmBtnId){
+  const file = imageType === 'logo' ? stagedLogoFile : stagedFaviconFile;
+  if (!file) return;
+
+  const confirmBtn = document.getElementById(confirmBtnId);
+  if (confirmBtn.disabled) return; // הגנה מפני לחיצה כפולה - כבר בתהליך העלאה
+  confirmBtn.disabled = true;
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const base64 = e.target.result.split(',')[1];
+    showWorking('מעלה ' + (imageType === 'logo' ? 'לוגו' : 'פביקון') + '...');
+    google.script.run
+      .withSuccessHandler(function(res){
+        hideWorking();
+        confirmBtn.disabled = false;
+        showToast(res && res.message ? res.message : 'הועלה');
+        document.getElementById(previewImgId).src = res.url; // מחליף לתצוגה האמיתית מהשרת
+        const label = document.getElementById(statusLabelId);
+        label.textContent = '✓ נוכחי';
+        label.className = 'image-status-label saved';
+        document.getElementById(confirmRowId).style.display = 'none';
+        document.getElementById(chooseBtnId).textContent = 'החלף תמונה';
+        if (imageType === 'logo') stagedLogoFile = null; else stagedFaviconFile = null;
+        if (DATA) {
+          DATA.branding = DATA.branding || {};
+          if (imageType === 'logo') DATA.branding.companyLogoUrl = res.url;
+          else DATA.branding.companyFaviconUrl = res.url;
+        }
+        renderAll();
+      })
+      .withFailureHandler(function(err){
+        hideWorking();
+        confirmBtn.disabled = false;
+        showToast('שגיאה: ' + (err.message || err));
+      })
+      .uploadCompanyImage(base64, file.type || 'image/png', file.name, imageType);
+  };
+  reader.readAsDataURL(file);
+}
+
+function cancelStagedImage_(imageType, previewImgId, placeholderId, statusLabelId, confirmRowId, fileInputId){
+  if (imageType === 'logo') stagedLogoFile = null; else stagedFaviconFile = null;
+  document.getElementById(fileInputId).value = '';
+  document.getElementById(confirmRowId).style.display = 'none';
+  // מחזירים לתצוגה הקודמת (מה שכבר שמור בשרת, אם יש) או למצב "אין תמונה"
+  const savedUrl = imageType === 'logo'
+    ? (DATA && DATA.branding && DATA.branding.companyLogoUrl)
+    : (DATA && DATA.branding && DATA.branding.companyFaviconUrl);
+  const label = document.getElementById(statusLabelId);
+  if (savedUrl) {
+    document.getElementById(previewImgId).src = savedUrl;
+    label.textContent = '✓ נוכחי';
+    label.className = 'image-status-label saved';
+  } else {
+    document.getElementById(previewImgId).style.display = 'none';
+    document.getElementById(placeholderId).style.display = '';
+    label.textContent = '';
+  }
+}
+
+setupImageUpload_('logoChooseBtn', 'logoFileInput', 'logoPreviewImg', 'logoPlaceholder', 'logoStatusLabel', 'logoConfirmRow', 'logo');
+setupImageUpload_('faviconChooseBtn', 'faviconFileInput', 'faviconPreviewImg', 'faviconPlaceholder', 'faviconStatusLabel', 'faviconConfirmRow', 'favicon');
+
+document.getElementById('logoConfirmBtn').addEventListener('click', function(){
+  uploadStagedImage_('logo', 'logoPreviewImg', 'logoStatusLabel', 'logoConfirmRow', 'logoChooseBtn', 'logoConfirmBtn');
+});
+document.getElementById('logoCancelBtn').addEventListener('click', function(){
+  cancelStagedImage_('logo', 'logoPreviewImg', 'logoPlaceholder', 'logoStatusLabel', 'logoConfirmRow', 'logoFileInput');
+});
+document.getElementById('faviconConfirmBtn').addEventListener('click', function(){
+  uploadStagedImage_('favicon', 'faviconPreviewImg', 'faviconStatusLabel', 'faviconConfirmRow', 'faviconChooseBtn', 'faviconConfirmBtn');
+});
+document.getElementById('faviconCancelBtn').addEventListener('click', function(){
+  cancelStagedImage_('favicon', 'faviconPreviewImg', 'faviconPlaceholder', 'faviconStatusLabel', 'faviconConfirmRow', 'faviconFileInput');
+});
+
+function applyCvIntakeSetting_(){
+  const enabling = document.getElementById('setCvIntakeEnabled').checked;
+  const minutes = Number(document.getElementById('setCvIntakeMinutes').value) || 5;
+
+  google.script.run
+    .withSuccessHandler(function(res){
+      showToast(res && res.message ? res.message : 'בוצע');
+      if (DATA) {
+        DATA.refreshSettings = DATA.refreshSettings || {};
+        DATA.refreshSettings.cvIntakeEnabled = enabling;
+        DATA.refreshSettings.cvIntakeMinutes = minutes;
+      }
+      renderAutomationStatusChips_();
+    })
+    .withFailureHandler(function(err){
+      showToast('שגיאה: ' + (err.message || err));
+    })
+    .setCvIntakeEnabled(enabling, minutes);
+}
+document.getElementById('setCvIntakeEnabled').addEventListener('change', applyCvIntakeSetting_);
+document.getElementById('setCvIntakeMinutes').addEventListener('change', applyCvIntakeSetting_);
+
+function applyDashboardRefreshSetting_(){
+  const enabling = document.getElementById('setDashboardRefreshEnabled').checked;
+  const minutes = Number(document.getElementById('setDashboardRefreshMinutes').value) || 5;
+
+  google.script.run
+    .withSuccessHandler(function(res){
+      showToast(res && res.message ? res.message : 'בוצע');
+      if (DATA) {
+        DATA.refreshSettings = DATA.refreshSettings || {};
+        DATA.refreshSettings.dashboardRefreshEnabled = enabling;
+        DATA.refreshSettings.dashboardRefreshMinutes = minutes;
+      }
+      renderAutomationStatusChips_();
+      setupAutoRefreshIntervals_(); // מפעיל/עוצר/מעדכן את הרענון האוטומטי בדשבורד מיד, בלי לרענן דף
+    })
+    .withFailureHandler(function(err){
+      showToast('שגיאה: ' + (err.message || err));
+    })
+    .setDashboardRefreshEnabled(enabling, minutes);
+}
+document.getElementById('setDashboardRefreshEnabled').addEventListener('change', applyDashboardRefreshSetting_);
+document.getElementById('setDashboardRefreshMinutes').addEventListener('change', applyDashboardRefreshSetting_);
+
+document.getElementById('testTwilioBtn').addEventListener('click', function(){
+  const resultDiv = document.getElementById('twilioTestResult');
+  const btn = document.getElementById('testTwilioBtn');
+  const twilioSettings = {
+    accountSid: document.getElementById('setTwilioSid').value.trim(),
+    authToken: document.getElementById('setTwilioTokenNew').value.trim(),
+    phoneNumber: document.getElementById('setTwilioPhone').value.trim()
+  };
+  console.log('DEBUG twilioSettings שנקרא מהשדות:', twilioSettings); // זמני לאבחון
+
+  btn.disabled = true;
+  resultDiv.style.color = 'var(--muted)';
+  resultDiv.textContent = 'בודק...';
+
+  google.script.run
+    .withSuccessHandler(function(res){
+      btn.disabled = false;
+      resultDiv.style.color = res.ok ? 'var(--ok)' : 'var(--bad)';
+      resultDiv.textContent = (res.ok ? '✓ ' : '✗ ') + res.message;
+      if (res.ok) {
+        document.getElementById('setTwilioTokenCurrent').value = '(עודכן - הוסתר)';
+      }
+    })
+    .withFailureHandler(function(err){
+      btn.disabled = false;
+      resultDiv.style.color = 'var(--bad)';
+      resultDiv.textContent = '✗ שגיאה: ' + (err.message || err);
+    })
+    .saveTwilioAndTest(twilioSettings);
+});
+
+document.getElementById('settingsSaveBtn').addEventListener('click', function(){
+  const settings = {
+    callDurationMinutes: Number(document.getElementById('setCallDuration').value) || 20,
+    minProposedSlots: Number(document.getElementById('setMinSlots').value) || 2,
+    senderName: document.getElementById('setSenderName').value,
+    callerName: document.getElementById('setCallerName').value,
+    callerEmail: document.getElementById('setCallerEmail').value,
+    callerPhone: document.getElementById('setCallerPhone').value,
+    companyName: document.getElementById('setCompanyName').value,
+    companyEmail: document.getElementById('setCompanyEmail').value
+  };
+
+  const criteriaList = [];
+  document.querySelectorAll('#criteriaEditorWrap .criteria-editor-row').forEach(function(row){
+    const desc = row.querySelector('.crit-desc').value.trim();
+    const id = row.querySelector('.crit-id').value;
+    if (desc) criteriaList.push({ id: Number(id), description: desc });
+  });
+
+  const newApiKey = document.getElementById('setApiKeyNew').value.trim();
+  const twilioSettings = {
+    accountSid: document.getElementById('setTwilioSid').value.trim(),
+    authToken: document.getElementById('setTwilioTokenNew').value.trim(),
+    phoneNumber: document.getElementById('setTwilioPhone').value.trim()
+  };
+
+  closeSettingsModal();
+  showWorking('שומר הגדרות...');
+  google.script.run
+    .withSuccessHandler(function(res){
+      hideWorking();
+      showToast(res && res.message ? res.message : 'נשמר');
+    })
+    .withFailureHandler(function(err){
+      hideWorking();
+      showToast('שגיאה: ' + (err.message || err));
+    })
+    .saveSettings(settings, criteriaList, newApiKey, twilioSettings);
+});
+
+loadData();
+
+function shouldSkipAutoRefresh_(){
+  const anyModalOpen = document.querySelector('.modal-overlay.show');
+  if (anyModalOpen) return true; // לא מרעננים באמצע שמישהו עורך משהו במודאל
+
+  const active = document.activeElement;
+  const isEditingField = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA') &&
+    document.getElementById('tableWrap').contains(active);
+  return isEditingField; // לא מרעננים באמצע הקלדה בשדה עריכה בתוך "פרטים"
+}
+
+let autoRefreshIntervalHandle = null;
+
+/**
+ * מפעילה (או מפעילה מחדש, אם כבר רץ) את שני סבבי הרענון האוטומטי לפי ההגדרות
+ * הנוכחיות ב-DATA.refreshSettings. נקראת פעם אחת אחרי הטעינה הראשונית, ושוב בכל
+ * פעם שנשמרות הגדרות חדשות - כדי ששינוי בהגדרות ייכנס לתוקף מיד, בלי לרענן את הדף.
+ */
+function setupAutoRefreshIntervals_(){
+  if (autoRefreshIntervalHandle) { clearInterval(autoRefreshIntervalHandle); autoRefreshIntervalHandle = null; }
+
+  const rs = (DATA && DATA.refreshSettings) || {};
+  const enabled = !!rs.dashboardRefreshEnabled;
+  const minutes = rs.dashboardRefreshMinutes || 5;
+
+  // רענון אוטומטי בדשבורד - מלא (DB+Gmail), ניתן לכיבוי. כשכבוי, רענון קורה רק
+  // בלחיצה ידנית על "רענון" (שתמיד עובד במלואו, לא תלוי בדגל הזה).
+  if (enabled) {
+    autoRefreshIntervalHandle = setInterval(function(){
+      if (shouldSkipAutoRefresh_()) return;
+      loadData();
+    }, minutes * 60000);
+  }
+}
+</script>
+</body>
+</html>
