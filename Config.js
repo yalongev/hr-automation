@@ -33,7 +33,7 @@ const CONFIG = {
   STALE_LOCK_MINUTES:  15,
 
   // ---- הגדרות תפעוליות - חשופות בפאנל ההגדרות, ניתנות לעריכה ע"י HR בלי לגעת בקוד ----
-  get CALL_DURATION_MINUTES() { return Number(getSettingProp_('CALL_DURATION_MINUTES', '20')); },
+  get CALL_DURATION_MINUTES() { return Number(getSettingProp_('CALL_DURATION_MINUTES', '5')); },
   get MIN_PROPOSED_SLOTS()    { return Number(getSettingProp_('MIN_PROPOSED_SLOTS', '2')); },
   get SENDER_NAME()           { return getSettingProp_('SENDER_NAME', 'צוות משאבי אנוש'); },
   get DEFAULT_CALLER_NAME()   { return getSettingProp_('DEFAULT_CALLER_NAME', 'ילון'); },
@@ -55,10 +55,23 @@ const CONFIG = {
   get CV_INTAKE_ENABLED() { return getSettingProp_('CV_INTAKE_ENABLED', 'true') !== 'false'; },
   get CV_INTAKE_MINUTES() { return Number(getSettingProp_('CV_INTAKE_MINUTES', '5')) || 5; },
 
-  // ---- Twilio (חייגן) - ריק כברירת מחדל, ימולא כשתירשם. לא בשימוש בקוד עדיין. ----
-  get TWILIO_ACCOUNT_SID()    { return getSettingProp_('TWILIO_ACCOUNT_SID', ''); },
-  get TWILIO_AUTH_TOKEN()     { return getSettingProp_('TWILIO_AUTH_TOKEN', ''); },
-  get TWILIO_PHONE_NUMBER()   { return getSettingProp_('TWILIO_PHONE_NUMBER', ''); },
+  // ---- מי מורשה לצפות בדשבורד (ר' isAllowedHrUser_ ב-Utils.gs) - מיילים מופרדים בפסיק.
+  // הבעלים תמיד מורשה אוטומטית גם אם ריק. קריטי לבדוק ברגע שהפריסה (Deploy) עוברת
+  // מ-"Only myself" ל-"Anyone" (נדרש כדי שדף אישור המועד הציבורי יעבוד למועמדים). ----
+  get ALLOWED_HR_EMAILS() { return getSettingProp_('ALLOWED_HR_EMAILS', ''); },
+
+  // ---- שלבי תהליך (pipeline) - משך כל סוג פגישה, כתובת ברירת מחדל לפגישה פרונטלית,
+  // וטווח סריקת יומן לשיבוץ אוטומטי (ר' פייפליין המשרה ב-Utils.gs). ----
+  get MEETING_DURATION_MINUTES() { return Number(getSettingProp_('MEETING_DURATION_MINUTES', '30')); },
+  get COMPANY_ADDRESS_CITY()     { return getSettingProp_('COMPANY_ADDRESS_CITY', ''); },
+  get COMPANY_ADDRESS_STREET()   { return getSettingProp_('COMPANY_ADDRESS_STREET', ''); },
+  get CALENDAR_SCAN_DAYS()       { return Number(getSettingProp_('CALENDAR_SCAN_DAYS', '10')); },
+
+  // ---- מצב מערכת - 'dev'|'test'|'prod'. ב-dev/test כל שליחה (מייל/SMS/וואטסאפ) מופנית
+  // לכתובות הבדיקה במקום למועמד האמיתי - ר' חיווי בדשבורד (renderSystemBanners_). ----
+  get SYSTEM_MODE()  { return getSettingProp_('SYSTEM_MODE', 'prod'); },
+  get TEST_EMAIL()   { return getSettingProp_('TEST_EMAIL', ''); },
+  get TEST_PHONE()   { return getSettingProp_('TEST_PHONE', ''); },
 
   // ---- סוגי קבצים נתמכים ----
   SUPPORTED_MIME_TYPES: [
@@ -78,7 +91,9 @@ const SETTINGS_KEYS = [
   'DEFAULT_CALLER_NAME', 'DEFAULT_CALLER_EMAIL', 'DEFAULT_CALLER_PHONE',
   'COMPANY_NAME', 'COMPANY_LOGO_URL', 'COMPANY_FAVICON_URL', 'COMPANY_EMAIL', 'IMAGES_BASE_FOLDER_ID',
   'DASHBOARD_REFRESH_ENABLED', 'DASHBOARD_REFRESH_MINUTES', 'CV_INTAKE_ENABLED', 'CV_INTAKE_MINUTES',
-  'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_PHONE_NUMBER'
+  'ALLOWED_HR_EMAILS',
+  'MEETING_DURATION_MINUTES', 'COMPANY_ADDRESS_CITY', 'COMPANY_ADDRESS_STREET', 'CALENDAR_SCAN_DAYS',
+  'SYSTEM_MODE', 'TEST_EMAIL', 'TEST_PHONE'
 ];
 
 function getSettingProp_(key, fallbackDefault) {

@@ -733,6 +733,29 @@
     <div class="modal-body">
 
       <div class="settings-section">
+        <h4>מצב מערכת</h4>
+        <div class="field-group">
+          <label>מצב פעולה</label>
+          <select id="setSystemMode">
+            <option value="prod">PROD - שליחה אמיתית למועמדים</option>
+            <option value="test">TEST - כל השליחות מופנות לכתובות בדיקה</option>
+            <option value="dev">DEV - כל השליחות מופנות לכתובות בדיקה</option>
+          </select>
+        </div>
+        <div class="settings-grid">
+          <div class="field-group">
+            <label>מייל בדיקה (DEV/TEST)</label>
+            <input type="email" id="setTestEmail" placeholder="test@example.com">
+          </div>
+          <div class="field-group">
+            <label>טלפון בדיקה (DEV/TEST)</label>
+            <input type="tel" id="setTestPhone" placeholder="0501234567">
+          </div>
+        </div>
+        <p class="field-hint">ב-DEV/TEST כל מייל, SMS ווואטסאפ שהמערכת "שולחת" יופנו לכתובות האלה במקום למועמד האמיתי - כדי לבדוק תהליכים בלי לפגוע במועמדים אמיתיים.</p>
+      </div>
+
+      <div class="settings-section">
         <h4>מיתוג החברה</h4>
         <div class="field-group">
           <label>שם החברה</label>
@@ -783,6 +806,16 @@
           <label>מייל דיפולט לחברה</label>
           <input type="email" id="setCompanyEmail" placeholder="hr@company.co.il">
           <p class="field-hint">כתובת כללית של החברה - נפרדת מ"מבצע/ת שיחה" שמשמש ספציפית לתיאום שיחות.</p>
+        </div>
+        <div class="settings-grid">
+          <div class="field-group">
+            <label>עיר (ברירת מחדל לפגישות פרונטליות)</label>
+            <input type="text" id="setCompanyAddressCity" placeholder="לדוגמה: תל אביב">
+          </div>
+          <div class="field-group">
+            <label>רחוב ומספר</label>
+            <input type="text" id="setCompanyAddressStreet" placeholder="לדוגמה: הרצל 1">
+          </div>
         </div>
       </div>
 
@@ -842,13 +875,17 @@
         <h4>הזמנת מועדים</h4>
         <div class="settings-grid">
           <div class="field-group">
-            <label>משך שיחה (דקות)</label>
-            <input type="number" id="setCallDuration" min="5" max="120">
+            <label>משך שיחת טלפון (דקות)</label>
+            <input type="number" id="setCallDuration" min="5" max="15" step="5">
           </div>
           <div class="field-group">
-            <label>מינימום מועדים מוצעים</label>
-            <input type="number" id="setMinSlots" min="1" max="10">
+            <label>משך פגישה פרונטלית (דקות)</label>
+            <input type="number" id="setMeetingDuration" min="10" max="60" step="10">
           </div>
+        </div>
+        <div class="field-group">
+          <label>מינימום מועדים מוצעים</label>
+          <input type="number" id="setMinSlots" min="1" max="10">
         </div>
         <div class="field-group">
           <label>חתימת שולח (מייל הצעת מועדים)</label>
@@ -868,10 +905,20 @@
             <input type="email" id="setCallerEmail">
           </div>
           <div class="field-group">
-            <label>טלפון (מוכן לעתיד - חייגן)</label>
+            <label>טלפון</label>
             <input type="tel" id="setCallerPhone">
           </div>
         </div>
+      </div>
+
+      <div class="settings-section">
+        <h4>יומן ותזמון אוטומטי</h4>
+        <div class="field-group">
+          <label>טווח סריקת יומן קדימה (ימים)</label>
+          <input type="number" id="setCalendarScanDays" min="1" max="60">
+        </div>
+        <p class="field-hint">רלוונטי רק למשרה עם שלב שמוגדר "אוטומטי לפי יומן" (ר' 💼 משרות) - טווח החיפוש קדימה
+          אחרי אירועים המסומנים כ"זמין" ביומן. אם לא נמצא מועד פנוי בטווח - תוצג התרעה בכרטיס המועמד.</p>
       </div>
 
       <div class="settings-section">
@@ -879,6 +926,16 @@
         <p class="field-hint" style="margin:0 0 8px;">משמשים רק מועמד/ת שלא שויכ/ה לאף משרה ספציפית. לתנאי סף לפי משרה - ר' 💼 משרות.</p>
         <div id="criteriaEditorWrap"></div>
         <button class="btn btn-sm" id="addCriterionBtn">+ הוסף תנאי</button>
+      </div>
+
+      <div class="settings-section">
+        <h4>הרשאת גישה לדשבורד</h4>
+        <p class="field-hint" style="margin:0 0 8px;" id="ownerEmailHint"></p>
+        <div class="field-group">
+          <label>מיילים מורשים נוספים (מופרדים בפסיק)</label>
+          <input type="text" id="setAllowedHrEmails" placeholder="dana@example.com, yossi@example.com">
+        </div>
+        <p class="field-hint">רלוונטי בעיקר אחרי שינוי הרשאת הפריסה (Deploy) מ-"Only myself" ל-"Anyone" - כדי שרק חשבונות מהרשימה הזו (ולא כל מי שיש לו את הקישור) יראו את הדשבורד.</p>
       </div>
 
       <div class="settings-section">
@@ -891,29 +948,6 @@
           <label>החלפה למפתח חדש (רשות - השאר/י ריק כדי לא לשנות)</label>
           <input type="text" id="setApiKeyNew" placeholder="מפתח API חדש">
         </div>
-      </div>
-
-      <div class="settings-section">
-        <h4>Twilio (חייגן) <span id="twilioStatusBadge"></span></h4>
-        <p class="field-hint" style="margin:0 0 10px;">אחרי הרשמה ב-twilio.com, הדבק כאן את הפרטים מהקונסולה - בלי צורך לגעת בקוד.</p>
-        <div class="field-group">
-          <label>Account SID</label>
-          <input type="text" id="setTwilioSid" placeholder="AC...">
-        </div>
-        <div class="field-group">
-          <label>Auth Token נוכחי</label>
-          <input type="text" id="setTwilioTokenCurrent" disabled>
-        </div>
-        <div class="field-group">
-          <label>החלפה ל-Auth Token חדש (רשות - השאר/י ריק כדי לא לשנות)</label>
-          <input type="text" id="setTwilioTokenNew" placeholder="Auth Token חדש">
-        </div>
-        <div class="field-group">
-          <label>מספר טלפון Twilio</label>
-          <input type="text" id="setTwilioPhone" placeholder="+1XXXXXXXXXX">
-        </div>
-        <button class="btn btn-sm" id="testTwilioBtn" type="button">🧪 בדוק חיבור Twilio</button>
-        <div id="twilioTestResult" style="margin-top:10px; font-size:12.5px; white-space:pre-line;"></div>
       </div>
 
     </div>
@@ -991,6 +1025,101 @@
           <p class="field-hint" style="margin:0 0 8px;">אם לא יוגדר כאן אף תנאי - יעשה שימוש בתנאי הסף הכלליים (⚙ הגדרות).</p>
           <div id="jobCriteriaEditorWrap"></div>
           <button class="btn btn-sm" id="jobAddCriterionBtn" type="button">+ הוסף תנאי</button>
+        </div>
+
+        <div class="settings-section">
+          <h4>שלב 1 - שיחת טלפון</h4>
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+            <label class="toggle-switch">
+              <input type="checkbox" id="jobFormPhoneEnabled">
+              <span class="toggle-slider"></span>
+            </label>
+            <span style="font-size:13.5px;">שלב שיחת טלפון פעיל במשרה זו</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+            <label class="toggle-switch">
+              <input type="checkbox" id="jobFormPhoneAuto">
+              <span class="toggle-slider"></span>
+            </label>
+            <span style="font-size:13.5px;">פתיחה אוטומטית (בלי לחיצת HR - זימון נשלח לבד ברגע שרלוונטי)</span>
+          </div>
+          <div class="settings-grid">
+            <div class="field-group">
+              <label>שם מבצע/ת השיחה</label>
+              <input type="text" id="jobFormPhonePerformerName">
+            </div>
+            <div class="field-group">
+              <label>טלפון מבצע/ת</label>
+              <input type="tel" id="jobFormPhonePerformerPhone">
+            </div>
+          </div>
+          <div class="field-group">
+            <label>מייל מבצע/ת (ריק = ברירת המחדל הכללית)</label>
+            <input type="email" id="jobFormPhonePerformerEmail">
+          </div>
+          <div class="settings-grid">
+            <div class="field-group">
+              <label>אופן קביעת מועד</label>
+              <select id="jobFormPhoneSlotMode">
+                <option value="manual">ידני - HR בוחר מועדים</option>
+                <option value="calendar">אוטומטי לפי יומן</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>ניסיונות אוטומטיים אחרי דחייה</label>
+              <input type="number" id="jobFormPhoneRetry" min="0" max="10">
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4>שלב 2 - פגישה פרונטלית</h4>
+          <p class="field-hint" style="margin:0 0 8px;">נפתח (אם מופעל) אחרי שמסמנים בתוצאת השיחה "המשך תהליך קליטה".</p>
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+            <label class="toggle-switch">
+              <input type="checkbox" id="jobFormMeetingEnabled">
+              <span class="toggle-slider"></span>
+            </label>
+            <span style="font-size:13.5px;">שלב פגישה פרונטלית פעיל במשרה זו</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+            <label class="toggle-switch">
+              <input type="checkbox" id="jobFormMeetingAuto">
+              <span class="toggle-slider"></span>
+            </label>
+            <span style="font-size:13.5px;">פתיחה אוטומטית (בלי לחיצת HR - זימון נשלח לבד ברגע שרלוונטי)</span>
+          </div>
+          <div class="settings-grid">
+            <div class="field-group">
+              <label>שם מבצע/ת הפגישה</label>
+              <input type="text" id="jobFormMeetingPerformerName">
+            </div>
+            <div class="field-group">
+              <label>טלפון מבצע/ת</label>
+              <input type="tel" id="jobFormMeetingPerformerPhone">
+            </div>
+          </div>
+          <div class="field-group">
+            <label>מייל מבצע/ת (ריק = ברירת המחדל הכללית)</label>
+            <input type="email" id="jobFormMeetingPerformerEmail">
+          </div>
+          <div class="field-group">
+            <label>מיקום הפגישה (ריק = כתובת ברירת המחדל בהגדרות)</label>
+            <input type="text" id="jobFormMeetingLocation" placeholder="לדוגמה: משרדי החברה, הרצל 1 תל אביב">
+          </div>
+          <div class="settings-grid">
+            <div class="field-group">
+              <label>אופן קביעת מועד</label>
+              <select id="jobFormMeetingSlotMode">
+                <option value="manual">ידני - HR בוחר מועדים</option>
+                <option value="calendar">אוטומטי לפי יומן</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>ניסיונות אוטומטיים אחרי דחייה</label>
+              <input type="number" id="jobFormMeetingRetry" min="0" max="10">
+            </div>
+          </div>
         </div>
 
         <div class="settings-section">
@@ -1778,6 +1907,11 @@ function renderSystemBanners_(){
   const s = DATA.systemStatus || {};
   let html = '';
 
+  if (s.systemMode && s.systemMode !== 'prod') {
+    html += '<div class="system-banner warn" style="background:#f97316; color:#fff; font-weight:700; text-align:center;">' +
+      '⚠ מצב ' + escapeHtml(s.systemMode.toUpperCase()) + ' פעיל - כל השליחות (מייל/SMS/וואטסאפ) מופנות לכתובות בדיקה, לא למועמדים האמיתיים.</div>';
+  }
+
   if (s.quotaPausedUntil) {
     html += '<div class="system-banner warn">⏸ <b>מכסת Gemini היומית מוצתה</b> - האוטומציה תתחדש לבד סביב ' + formatDateTime(s.quotaPausedUntil) + '.</div>';
   }
@@ -1897,7 +2031,7 @@ function buildCandidateGroupHtml_(c, elig, isChecking, justUpdated){
         '<a href="#" class="toggle-details" data-fileid="' + escapeHtml(c.fileId) + '">פרטים ▾</a>' +
       '</div></div></td>' +
     '<td data-label="פרטי קשר"><div class="contact-cell">' +
-      '<div>' + escapeHtml(e.phone || '—') + '</div>' +
+      '<div>' + escapeHtml(e.phone || '—') + renderPhoneActions_(e.phone) + '</div>' +
       '<div class="sub">' + escapeHtml(e.email || '—') + '</div>' +
     '</div></td>' +
     '<td data-label="תאריך עיבוד">' + formatDateTime(c.processedAt) + '</td>' +
@@ -2072,7 +2206,7 @@ function buildDetailContent_(c){
         calendar_draft_candidate: '📅', calendar_draft_caller: '📅',
         hr_override_rejection: '⏭️', schedule_overwritten: '♻️',
         caller_draft_resent: '✉️', rejection_draft_created: '❌', contact_info_edited: '✏️',
-        call_outcome_updated: '📋', hr_journal: '💬', cv_attached: '📎', job_reassigned: '💼'
+        call_outcome_updated: '📋', hr_journal: '💬', cv_attached: '📎', job_reassigned: '💼', outreach_link_prepared: '📱'
       };
       const icon = iconMap[a.event] || '•';
       const actorTag = a.actor ? ' <span class="basis-tag">👤 ' + escapeHtml(a.actor) + '</span>' : '';
@@ -2091,7 +2225,7 @@ function buildDetailContent_(c){
     '<div class="contact-view">' +
     '<span class="contact-actions-slot"><button type="button" class="contact-edit-toggle-btn" title="ערוך פרטי קשר" aria-label="ערוך פרטי קשר">✏️</button></span>' +
     '<span class="contact-view-label">שם:</span><span class="contact-view-val">' + escapeHtml(e.fullName || '—') + '</span>' +
-    '<span class="contact-view-label">טלפון:</span><span class="contact-view-val">' + escapeHtml(e.phone || '—') + '</span>' +
+    '<span class="contact-view-label">טלפון:</span><span class="contact-view-val">' + escapeHtml(e.phone || '—') + renderPhoneActions_(e.phone) + '</span>' +
     '<span class="contact-view-label">מייל:</span><span class="contact-view-val">' + escapeHtml(e.email || '—') + '</span>' +
     '<span class="contact-view-label">טלפון משני:</span><span class="contact-view-val">' + escapeHtml(e.phone2 || '—') + '</span>' +
     '<span class="contact-view-label">מייל משני:</span><span class="contact-view-val">' + escapeHtml(e.email2 || '—') + '</span>' +
@@ -2284,6 +2418,17 @@ function renderActionCell_(c, elig){
   const isFinalized = c.scheduling.confirmedSlot && c.scheduling.finalizedByHR;
   const hasCallOutcome = c.callOutcome && c.callOutcome.completed;
 
+  // "ממתין לתשובת מועמד/ת" בפועל - יש הצעת מועדים פעילה שעדיין לא הוכרעה. כאן רלוונטי
+  // לשלוח קישור אישור ישיר גם ב-SMS/וואטסאפ (לא רק במייל) - ר' getOutreachMessage ב-WebApp.gs.
+  let outreachHtml = '';
+  if (c.scheduling.proposedSlots && c.scheduling.proposedSlots.length &&
+      !c.scheduling.confirmedSlot && !c.scheduling.declinedAllSlots && !c.scheduling.needsReview) {
+    outreachHtml = '<div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">' +
+      '<button class="btn btn-sm" data-action="send-whatsapp" data-fileid="' + escapeHtml(c.fileId) + '">📱 קישור בוואטסאפ</button>' +
+      '<button class="btn btn-sm" data-action="send-sms" data-fileid="' + escapeHtml(c.fileId) + '">💬 קישור ב-SMS</button>' +
+      '</div>';
+  }
+
   let primaryHtml = '';
   let secondaryHtml = '';
   let outcomeHtml = '';
@@ -2309,7 +2454,7 @@ function renderActionCell_(c, elig){
   }
 
   const primaryBlock = primaryHtml ? '<div style="margin-top:8px;">' + primaryHtml + '</div>' : '';
-  return renderSchedulingStatus_(c.scheduling) + primaryBlock + outcomeHtml + buildMoreActionsDetails_(secondaryHtml);
+  return renderSchedulingStatus_(c.scheduling) + primaryBlock + outreachHtml + outcomeHtml + buildMoreActionsDetails_(secondaryHtml);
 }
 
 /**
@@ -2416,6 +2561,19 @@ document.getElementById('tableWrap').addEventListener('change', function(e){
 });
 
 document.getElementById('tableWrap').addEventListener('click', function(e){
+  const phoneCopyBtn = e.target.closest('.phone-copy-btn');
+  if (phoneCopyBtn) {
+    const phone = phoneCopyBtn.getAttribute('data-phone');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(phone)
+        .then(function(){ showToast('הטלפון הועתק'); })
+        .catch(function(){ showToast('לא ניתן להעתיק בדפדפן זה'); });
+    } else {
+      showToast('העתקה לא נתמכת בדפדפן זה');
+    }
+    return;
+  }
+
   const sortTh = e.target.closest('th.sortable-th');
   if (sortTh) {
     const field = sortTh.getAttribute('data-sort-field');
@@ -2610,6 +2768,42 @@ document.getElementById('tableWrap').addEventListener('click', function(e){
     return;
   }
 
+  const sendOutreachBtn = e.target.closest('button[data-action="send-whatsapp"], button[data-action="send-sms"]');
+  if (sendOutreachBtn) {
+    const fileId = sendOutreachBtn.getAttribute('data-fileid');
+    const channel = sendOutreachBtn.getAttribute('data-action') === 'send-whatsapp' ? 'whatsapp' : 'sms';
+    // חייבים לפתוח את החלון כבר עכשיו, באופן סינכרוני מתוך אירוע הלחיצה עצמו - אחרת הדפדפן
+    // חוסם אותו כפופ-אפ כי הקריאה ל-AI (getOutreachMessage) אסינכרונית ומאבדת את ה"מגע" של המשתמש.
+    const popupWin = window.open('', '_blank');
+    showWorking('מכין הודעה אישית...', 'AI מנסח קישור אישור מועד');
+    google.script.run
+      .withSuccessHandler(function(res){
+        hideWorking();
+        const phoneDigits = normalizePhoneIntl_(res.phone);
+        if (!phoneDigits) {
+          if (popupWin) popupWin.close();
+          showToast('אין מספר טלפון תקין למועמד/ת - אי אפשר לפתוח ' + (channel === 'whatsapp' ? 'וואטסאפ' : 'SMS') + '.');
+          return;
+        }
+        const url = channel === 'whatsapp'
+          ? 'https://wa.me/' + phoneDigits + '?text=' + encodeURIComponent(res.text)
+          : 'sms:+' + phoneDigits + '?body=' + encodeURIComponent(res.text);
+        if (popupWin && !popupWin.closed) {
+          popupWin.location.href = url;
+        } else {
+          window.open(url, '_blank'); // גיבוי - אם בכל זאת נחסם
+        }
+        loadData(); // מרענן - הפעולה נרשמה ביומן הפעילות בשרת
+      })
+      .withFailureHandler(function(err){
+        hideWorking();
+        if (popupWin) popupWin.close();
+        showToast('שגיאה: ' + (err.message || err));
+      })
+      .getOutreachMessage(fileId);
+    return;
+  }
+
   const continueBtn = e.target.closest('button[data-action="continue"]');
   if (continueBtn) {
     const fileId = continueBtn.getAttribute('data-fileid');
@@ -2684,10 +2878,29 @@ function formatDateTime(iso){
   return d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'});
 }
 
+/** מספר טלפון ישראלי (כל פורמט - עם/בלי מקפים/רווחים/0/+972) -> ספרות בפורמט בינלאומי בלי + (972...), לשימוש ב-wa.me/sms:. ריק אם אין מה לנרמל. */
+function normalizePhoneIntl_(phone){
+  let digits = (phone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.indexOf('972') === 0) return digits;
+  if (digits.indexOf('0') === 0) return '972' + digits.slice(1);
+  return '972' + digits;
+}
+
 function escapeHtml(str){
   return String(str).replace(/[&<>"']/g, function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
   });
+}
+
+/** קישור "התקשר" (tel:) + כפתור "העתק" ליד כל מספר טלפון מוצג בדשבורד. */
+function renderPhoneActions_(phone){
+  if (!phone) return '';
+  const safe = escapeHtml(phone);
+  return ' <a href="tel:' + encodeURIComponent(phone) + '" title="התקשר" ' +
+    'style="text-decoration:none; margin-inline-start:4px;">📞</a>' +
+    '<button type="button" class="phone-copy-btn" data-phone="' + safe + '" title="העתק מספר" ' +
+    'style="border:none; background:none; cursor:pointer; padding:0; margin-inline-start:3px; font-size:12px; vertical-align:middle;">📋</button>';
 }
 
 // ================= Working overlay - spinner מודרני במקום מסך קפוא =================
@@ -2876,13 +3089,15 @@ function openSettingsModal(){
       document.getElementById('setDashboardRefreshMinutes').value = settings.dashboardRefreshMinutes || 5;
       document.getElementById('setApiKeyCurrent').value = settings.apiKeyConfigured ? settings.apiKeyMasked : 'לא מוגדר';
       document.getElementById('setApiKeyNew').value = '';
-      document.getElementById('setTwilioSid').value = settings.twilioAccountSid || '';
-      document.getElementById('setTwilioTokenCurrent').value = settings.twilioAuthTokenMasked || 'לא מוגדר';
-      document.getElementById('setTwilioTokenNew').value = '';
-      document.getElementById('setTwilioPhone').value = settings.twilioPhoneNumber || '';
-      document.getElementById('twilioStatusBadge').innerHTML = settings.twilioConfigured
-        ? '<span class="badge badge-ok" style="margin-right:6px;">מוגדר</span>'
-        : '<span class="badge badge-warn" style="margin-right:6px;">טרם הוגדר</span>';
+      document.getElementById('setAllowedHrEmails').value = settings.allowedHrEmails || '';
+      document.getElementById('ownerEmailHint').textContent = settings.ownerEmail ? ('הבעלים (' + settings.ownerEmail + ') תמיד מורשה אוטומטית.') : '';
+      document.getElementById('setMeetingDuration').value = settings.meetingDurationMinutes || 30;
+      document.getElementById('setCompanyAddressCity').value = settings.companyAddressCity || '';
+      document.getElementById('setCompanyAddressStreet').value = settings.companyAddressStreet || '';
+      document.getElementById('setCalendarScanDays').value = settings.calendarScanDays || 10;
+      document.getElementById('setSystemMode').value = settings.systemMode || 'prod';
+      document.getElementById('setTestEmail').value = settings.testEmail || '';
+      document.getElementById('setTestPhone').value = settings.testPhone || '';
       renderCriteriaEditor_(settings.criteria || []);
       document.getElementById('settingsOverlay').classList.add('show');
     })
@@ -3093,47 +3308,24 @@ function applyDashboardRefreshSetting_(){
 document.getElementById('setDashboardRefreshEnabled').addEventListener('change', applyDashboardRefreshSetting_);
 document.getElementById('setDashboardRefreshMinutes').addEventListener('change', applyDashboardRefreshSetting_);
 
-document.getElementById('testTwilioBtn').addEventListener('click', function(){
-  const resultDiv = document.getElementById('twilioTestResult');
-  const btn = document.getElementById('testTwilioBtn');
-  const twilioSettings = {
-    accountSid: document.getElementById('setTwilioSid').value.trim(),
-    authToken: document.getElementById('setTwilioTokenNew').value.trim(),
-    phoneNumber: document.getElementById('setTwilioPhone').value.trim()
-  };
-  console.log('DEBUG twilioSettings שנקרא מהשדות:', twilioSettings); // זמני לאבחון
-
-  btn.disabled = true;
-  resultDiv.style.color = 'var(--muted)';
-  resultDiv.textContent = 'בודק...';
-
-  google.script.run
-    .withSuccessHandler(function(res){
-      btn.disabled = false;
-      resultDiv.style.color = res.ok ? 'var(--ok)' : 'var(--bad)';
-      resultDiv.textContent = (res.ok ? '✓ ' : '✗ ') + res.message;
-      if (res.ok) {
-        document.getElementById('setTwilioTokenCurrent').value = '(עודכן - הוסתר)';
-      }
-    })
-    .withFailureHandler(function(err){
-      btn.disabled = false;
-      resultDiv.style.color = 'var(--bad)';
-      resultDiv.textContent = '✗ שגיאה: ' + (err.message || err);
-    })
-    .saveTwilioAndTest(twilioSettings);
-});
-
 document.getElementById('settingsSaveBtn').addEventListener('click', function(){
   const settings = {
-    callDurationMinutes: Number(document.getElementById('setCallDuration').value) || 20,
+    callDurationMinutes: Number(document.getElementById('setCallDuration').value) || 5,
     minProposedSlots: Number(document.getElementById('setMinSlots').value) || 2,
     senderName: document.getElementById('setSenderName').value,
     callerName: document.getElementById('setCallerName').value,
     callerEmail: document.getElementById('setCallerEmail').value,
     callerPhone: document.getElementById('setCallerPhone').value,
     companyName: document.getElementById('setCompanyName').value,
-    companyEmail: document.getElementById('setCompanyEmail').value
+    companyEmail: document.getElementById('setCompanyEmail').value,
+    allowedHrEmails: document.getElementById('setAllowedHrEmails').value.trim(),
+    meetingDurationMinutes: Number(document.getElementById('setMeetingDuration').value) || 30,
+    companyAddressCity: document.getElementById('setCompanyAddressCity').value,
+    companyAddressStreet: document.getElementById('setCompanyAddressStreet').value,
+    calendarScanDays: Number(document.getElementById('setCalendarScanDays').value) || 10,
+    systemMode: document.getElementById('setSystemMode').value,
+    testEmail: document.getElementById('setTestEmail').value,
+    testPhone: document.getElementById('setTestPhone').value
   };
 
   const criteriaList = [];
@@ -3144,11 +3336,6 @@ document.getElementById('settingsSaveBtn').addEventListener('click', function(){
   });
 
   const newApiKey = document.getElementById('setApiKeyNew').value.trim();
-  const twilioSettings = {
-    accountSid: document.getElementById('setTwilioSid').value.trim(),
-    authToken: document.getElementById('setTwilioTokenNew').value.trim(),
-    phoneNumber: document.getElementById('setTwilioPhone').value.trim()
-  };
 
   closeSettingsModal();
   showWorking('שומר הגדרות...');
@@ -3161,7 +3348,7 @@ document.getElementById('settingsSaveBtn').addEventListener('click', function(){
       hideWorking();
       showToast('שגיאה: ' + (err.message || err));
     })
-    .saveSettings(settings, criteriaList, newApiKey, twilioSettings);
+    .saveSettings(settings, criteriaList, newApiKey);
 });
 
 // ================= מודאל משרות =================
@@ -3275,8 +3462,56 @@ function openJobFormForNew_(){
   document.getElementById('jobFormCreateFolder').checked = false;
   document.getElementById('jobFolderExistingLine').style.display = 'none';
   renderJobCriteriaEditor_([]);
+  populateJobPipelineForm_(null);
   document.getElementById('jobFormWrap').style.display = '';
   document.getElementById('jobFormWrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/** ממלא את סקשן "שלבי תהליך" בטופס המשרה - pipeline=null (משרה חדשה) נופל לברירות המחדל. */
+function populateJobPipelineForm_(pipeline){
+  const phone = (pipeline && pipeline.phoneStage) || {};
+  const meeting = (pipeline && pipeline.meetingStage) || {};
+  document.getElementById('jobFormPhoneEnabled').checked = !!phone.enabled;
+  document.getElementById('jobFormPhoneAuto').checked = !!phone.autoTrigger;
+  document.getElementById('jobFormPhonePerformerName').value = phone.performerName || '';
+  document.getElementById('jobFormPhonePerformerPhone').value = phone.performerPhone || '';
+  document.getElementById('jobFormPhonePerformerEmail').value = phone.performerEmail || '';
+  document.getElementById('jobFormPhoneSlotMode').value = phone.slotMode === 'calendar' ? 'calendar' : 'manual';
+  document.getElementById('jobFormPhoneRetry').value = (phone.retryCount != null ? phone.retryCount : 2);
+
+  document.getElementById('jobFormMeetingEnabled').checked = !!meeting.enabled;
+  document.getElementById('jobFormMeetingAuto').checked = !!meeting.autoTrigger;
+  document.getElementById('jobFormMeetingPerformerName').value = meeting.performerName || '';
+  document.getElementById('jobFormMeetingPerformerPhone').value = meeting.performerPhone || '';
+  document.getElementById('jobFormMeetingPerformerEmail').value = meeting.performerEmail || '';
+  document.getElementById('jobFormMeetingLocation').value = meeting.location || '';
+  document.getElementById('jobFormMeetingSlotMode').value = meeting.slotMode === 'calendar' ? 'calendar' : 'manual';
+  document.getElementById('jobFormMeetingRetry').value = (meeting.retryCount != null ? meeting.retryCount : 2);
+}
+
+/** קורא את סקשן "שלבי תהליך" מהטופס לאובייקט pipeline לשליחה לשרת. */
+function readJobPipelineForm_(){
+  return {
+    phoneStage: {
+      enabled: document.getElementById('jobFormPhoneEnabled').checked,
+      autoTrigger: document.getElementById('jobFormPhoneAuto').checked,
+      performerName: document.getElementById('jobFormPhonePerformerName').value,
+      performerPhone: document.getElementById('jobFormPhonePerformerPhone').value,
+      performerEmail: document.getElementById('jobFormPhonePerformerEmail').value,
+      slotMode: document.getElementById('jobFormPhoneSlotMode').value,
+      retryCount: Number(document.getElementById('jobFormPhoneRetry').value)
+    },
+    meetingStage: {
+      enabled: document.getElementById('jobFormMeetingEnabled').checked,
+      autoTrigger: document.getElementById('jobFormMeetingAuto').checked,
+      performerName: document.getElementById('jobFormMeetingPerformerName').value,
+      performerPhone: document.getElementById('jobFormMeetingPerformerPhone').value,
+      performerEmail: document.getElementById('jobFormMeetingPerformerEmail').value,
+      location: document.getElementById('jobFormMeetingLocation').value,
+      slotMode: document.getElementById('jobFormMeetingSlotMode').value,
+      retryCount: Number(document.getElementById('jobFormMeetingRetry').value)
+    }
+  };
 }
 
 function openJobFormForEdit_(jobId){
@@ -3302,6 +3537,7 @@ function openJobFormForEdit_(jobId){
     folderLine.style.display = 'none';
   }
   renderJobCriteriaEditor_(job.criteria || []);
+  populateJobPipelineForm_(job.pipeline || null);
   document.getElementById('jobFormWrap').style.display = '';
   document.getElementById('jobFormWrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
@@ -3364,7 +3600,8 @@ document.getElementById('jobFormSaveBtn').addEventListener('click', function(){
     publishedWhere: document.getElementById('jobFormPublishedWhere').value,
     publishedText: document.getElementById('jobFormPublishedText').value,
     criteria: criteriaList,
-    createFolder: document.getElementById('jobFormCreateFolder').checked
+    createFolder: document.getElementById('jobFormCreateFolder').checked,
+    pipeline: readJobPipelineForm_()
   };
 
   showWorking('שומר משרה...');

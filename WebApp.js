@@ -14,16 +14,35 @@
  * האמיתי שלהם - יש לשנות ל-"Anyone within [הארגון]" (או "Anyone") ולשתף להם את ה-URL.
  */
 
+/**
+ * שני נתיבים שונים לגמרי מאותה נקודת כניסה:
+ * 1) fid+code בפרמטרים - דף אישור מועד ציבורי למועמד (ר' renderCandidateConfirmPage_
+ *    למטה) - בלי שום דרישת התחברות/הרשאה, מאובטח רק ע"י קוד האישור עצמו.
+ * 2) אחרת - הדשבורד הפנימי, שדורש הרשאה מפורשת (ר' isAllowedHrUser_ ב-Utils.gs).
+ *    ההרשאה הזו קריטית ברגע שהפריסה (Deploy) עוברת מ-"Only myself" ל-"Anyone" (נדרש
+ *    כדי שנתיב 1 יהיה נגיש למועמדים בלי חשבון גוגל בארגון) - כי אז גוגל כבר לא מסננת
+ *    כלום ברמת הפריסה, וההגנה חייבת להיות כאן בקוד.
+ */
 function doGet(e) {
+  const params = (e && e.parameter) || {};
+
+  if (params.fid && params.code) {
+    return renderCandidateConfirmPage_(params);
+  }
+
+  const viewerEmail = Session.getActiveUser().getEmail();
+  if (!isAllowedHrUser_(viewerEmail)) {
+    return HtmlService.createHtmlOutput(buildPublicPageHtml_('אין הרשאה',
+      '<p>לחשבון הזה אין הרשאה לצפות בדשבורד.' +
+      (viewerEmail ? ' (' + escapeHtml_(viewerEmail) + ')' : ' יש להתחבר לחשבון Google המורשה.') +
+      ' אם זו טעות - יש לפנות למי שמנהל/ת את המערכת כדי להוסיף את החשבון לרשימת המורשים (⚙ הגדרות).</p>'));
+  }
+
   return HtmlService.createHtmlOutputFromFile('Dashboard')
     .setTitle('דשבורד מועמדים')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
-/**
-function doGet(e) {
-  return HtmlService.createHtmlOutputFromFile('sendSMS')
-}*/
 /**
  * נקרא מהקליינט (google.script.run). מחזיר את כל מה שהדשבורד צריך במכה אחת.
  */
@@ -102,7 +121,8 @@ function getDashboardData() {
     systemStatus: {
       quotaPausedUntil: quotaPausedUntil,
       triggerInstalled: triggerInstalled,
-      lastRunAt: lastRunAt
+      lastRunAt: lastRunAt,
+      systemMode: CONFIG.SYSTEM_MODE
     },
     callerDefaults: {
       name: CONFIG.DEFAULT_CALLER_NAME,
@@ -547,6 +567,135 @@ function buildDeclineMailtoUrl_(toEmail, confirmCode, candidateName) {
     '&body=' + encodeURIComponent(body);
 }
 
+/**
+ * בונה את הקישור הציבורי לדף אישור מועד (ר' renderCandidateConfirmPage_) - אותו confirmCode
+ * שכבר קיים לכל הצעת מועדים (ר' generateConfirmCode_), רק שבמקום להסתמך על תשובת מייל
+ * שנסרקת (checkScheduleConfirmations), כאן המועמד לוחץ ומגיע ישר לשרת - מעקב מיידי ומדויק,
+ * וזה גם עובד באותה צורה בדיוק מכל ערוץ (SMS/וואטסאפ/מייל).
+ */
+function buildPublicConfirmUrl_(fileId, confirmCode) {
+  return ScriptApp.getService().getUrl() + '?fid=' + encodeURIComponent(fileId) + '&code=' + encodeURIComponent(confirmCode);
+}
+
+/**
+ * דף ה-doGet הציבורי שהמועמד רואה בפועל בלחיצה על הקישור. משתמש ב-applyConfirmation_
+ * (ScheduleConfirmations.gs) בדיוק כמו הזרימה הקיימת של תשובת מייל - אותה לוגיקת אימות/עדכון,
+ * רק שהמקור (repliedFrom) הוא "קישור ציבורי" במקום כתובת מייל.
+ */
+function renderCandidateConfirmPage_(params) {
+  const fileId = params.fid;
+  const confirmCode = String(params.code || '').toUpperCase();
+  const match = findScheduleMatch_(confirmCode);
+
+  if (!match || match.record.fileId !== fileId) {
+    return HtmlService.createHtmlOutput(buildPublicPageHtml_('קישור לא תקין',
+      '<p>הקישור שגוי, ישן, או שהתהליך כבר לא פעיל. יש ליצור קשר עם מי ששלח/ה לך את ההודעה.</p>'));
+  }
+
+  const record = match.record;
+  const fullName = (record.extracted && record.extracted.fullName) || 'מועמד/ת יקר/ה';
+
+  if (params.decline === '1') {
+    applyConfirmation_({ confirmCode: confirmCode, declined: true, slotDate: null, slotTime: null },
+      'קישור ציבורי (SMS/וואטסאפ)', { hasNote: false, note: '' });
+    return HtmlService.createHtmlOutput(buildPublicPageHtml_('התקבל, תודה',
+      '<p>שלום ' + escapeHtml_(fullName) + ', עדכנו שאף אחד מהמועדים שהוצעו לא מתאים. ניצור איתך קשר לתיאום מועד חלופי.</p>'));
+  }
+
+  if (params.d && params.h) {
+    const isValid = slotExistsInList_(params.d, params.h, match.proposedSlots);
+    if (!isValid) {
+      return HtmlService.createHtmlOutput(buildPublicPageHtml_('מועד לא נמצא',
+        '<p>המועד שנבחר לא ברשימת המועדים שהוצעו. נסה/י שוב מהקישור המקורי שקיבלת.</p>'));
+    }
+    applyConfirmation_({ confirmCode: confirmCode, declined: false, slotDate: params.d, slotTime: params.h },
+      'קישור ציבורי (SMS/וואטסאפ)', { hasNote: false, note: '' });
+    return HtmlService.createHtmlOutput(buildPublicPageHtml_('המועד אושר ✓',
+      '<p>שלום ' + escapeHtml_(fullName) + ', המועד נקבע ל-' + escapeHtml_(formatSlotHebrew_(params.d, params.h)) + '. ניצור איתך קשר בהתאם. תודה!</p>'));
+  }
+
+  // ברירת מחדל - מציגים את המועדים לבחירה כקישורים ללחיצה (כל קישור הוא GET חוזר לאותו doGet, עם d+h)
+  const base = buildPublicConfirmUrl_(fileId, confirmCode);
+  const slotsHtml = match.proposedSlots.map(function(s){
+    const url = base + '&d=' + encodeURIComponent(s.date) + '&h=' + encodeURIComponent(s.time);
+    return '<a class="slot-btn" href="' + url + '">' + escapeHtml_(formatSlotHebrew_(s.date, s.time)) + '</a>';
+  }).join('');
+  const declineUrl = base + '&decline=1';
+
+  const body =
+    '<p>שלום ' + escapeHtml_(fullName) + ', אנא בחר/י מועד לריאיון טלפוני:</p>' +
+    '<div class="slots-list">' + slotsHtml + '</div>' +
+    '<p style="margin-top:22px;"><a class="decline-link" href="' + declineUrl + '">אף מועד לא מתאים לי</a></p>';
+
+  return HtmlService.createHtmlOutput(buildPublicPageHtml_('בחירת מועד לריאיון', body));
+}
+
+/**
+ * עמוד HTML עצמאי ומינימלי (לא תלוי ב-Dashboard.html/CSS שלו בכלל) - למועמד שמגיע בלי
+ * חשבון גוגל, בלי הרשאות, ובלי שום ידע על שאר המערכת. גם משמש לדף "אין הרשאה" של HR.
+ */
+function buildPublicPageHtml_(title, bodyHtml) {
+  return '<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="UTF-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<title>' + escapeHtml_(title) + '</title><style>' +
+    'body{font-family:Arial,Helvetica,sans-serif;background:#f4f5f7;margin:0;padding:24px;display:flex;justify-content:center;}' +
+    '.card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:28px 24px;max-width:420px;width:100%;box-shadow:0 2px 10px rgba(0,0,0,.05);}' +
+    'h1{font-size:18px;margin:0 0 14px;color:#111827;}' +
+    'p{font-size:14.5px;line-height:1.6;color:#374151;}' +
+    '.slots-list{display:flex;flex-direction:column;gap:10px;margin-top:14px;}' +
+    '.slot-btn{display:block;text-align:center;background:#4f46e5;color:#fff;text-decoration:none;padding:12px;border-radius:10px;font-size:14.5px;font-weight:600;}' +
+    '.decline-link{color:#6b7280;font-size:13px;text-decoration:underline;}' +
+    '</style></head><body><div class="card"><h1>' + escapeHtml_(title) + '</h1>' + bodyHtml + '</div></body></html>';
+}
+
+/**
+ * נקרא מהדשבורד כשה-HR לוחצ/ת "שלח קישור בוואטסאפ/SMS" - מכינה טקסט הודעה קצר ואישי
+ * (ניסוח ע"י Gemini, בלי הקישור עצמו - זה נוסף בקוד בסוף כדי שלעולם לא ישתבש/יתקצר ע"י ה-AI)
+ * + את הקישור הציבורי עצמו + מספר הטלפון, כדי שהלקוח יבנה קישורי wa.me/sms: וייפתח ידנית.
+ */
+function getOutreachMessage(fileId) {
+  const record = getCandidateByFileId(fileId);
+  if (!record) {
+    throw new Error('מועמד לא נמצא (fileId=' + fileId + ').');
+  }
+  if (!record.scheduling || !record.scheduling.proposedSlots || !record.scheduling.proposedSlots.length || !record.scheduling.confirmCode) {
+    throw new Error('אין הצעת מועדים פעילה למועמד/ת זה.');
+  }
+
+  const publicUrl = buildPublicConfirmUrl_(fileId, record.scheduling.confirmCode);
+  const fullName = (record.extracted && record.extracted.fullName) || 'מועמד/ת יקר/ה';
+
+  let text;
+  try {
+    text = buildOutreachMessageText_(fullName, record.scheduling.proposedSlots) + '\n\n' + publicUrl;
+  } catch (err) {
+    logError_('getOutreachMessage', 'כשל בניסוח הודעה ע"י AI - נופל לתבנית קבועה: ' + err.message);
+    text = 'שלום ' + fullName + ', מוזמנ/ת לבחור מועד לריאיון בקישור:\n' + publicUrl;
+  }
+
+  addActivityLogEntry_(fileId, 'outreach_link_prepared', 'הוכנה הודעת קישור אישור מועד (SMS/וואטסאפ) - טרם ידוע אם נשלחה בפועל.');
+
+  return { text: text, publicUrl: publicUrl, phone: (record.extracted && record.extracted.phone) || '' };
+}
+
+/**
+ * הניסוח האישי בלבד (ע"י Gemini) - *בלי* הקישור, כדי שלעולם לא ייפגם/יתקצר ע"י ה-AI.
+ * הקישור עצמו מתווסף תמיד בקוד (getOutreachMessage), בדיוק כמו שהתקבל מ-buildPublicConfirmUrl_.
+ */
+function buildOutreachMessageText_(fullName, proposedSlots) {
+  const slotsText = proposedSlots.map(function(s){ return formatSlotHebrew_(s.date, s.time); }).join(', ');
+  const instruction =
+    'כתוב פנייה קצרה, מקצועית וידידותית בעברית למועמד/ת לתפקיד, שמזמינה אותו/ה לבחור מועד לריאיון טלפוני ' +
+    'מבין המועדים המוצעים, בלחיצה על קישור. אל תכלול שום קישור בתשובה - הוא יתווסף בנפרד אחר כך. ' +
+    'פנה/י בשם הפרטי של המועמד/ת. קצר - עד 2-3 משפטים. בלי חתימה בסוף. החזר אך ורק את טקסט ההודעה עצמו, ' +
+    'בלי גרשיים ובלי הסברים נוספים.\n\n' +
+    'שם המועמד/ת: ' + fullName + '\n' +
+    'מועדים מוצעים: ' + slotsText;
+
+  const raw = callGemini_([{ text: instruction }]);
+  return raw.trim();
+}
+
 function escapeHtml_(str) {
   return String(str).replace(/[&<>"']/g, function(c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -759,6 +908,7 @@ function createJob(jobData) {
     startDate: jobData.startDate || '',
     endDate: jobData.endDate || '',
     criteria: Array.isArray(jobData.criteria) ? jobData.criteria : [],
+    pipeline: sanitizeJobPipeline_(jobData.pipeline),
     folderId: '',
     createdAt: new Date().toISOString(),
     createdBy: getActingUserEmail_()
@@ -783,7 +933,11 @@ function createJob(jobData) {
 /** מעדכנת משרה קיימת - updates הוא אובייקט חלקי (רק השדות שהשתנו). */
 function updateJob(jobId, updates) {
   if (!jobId) throw new Error('חסר מזהה משרה.');
-  const updated = updateJobRecord_(jobId, updates || {});
+  const safeUpdates = Object.assign({}, updates || {});
+  if (safeUpdates.pipeline !== undefined) {
+    safeUpdates.pipeline = sanitizeJobPipeline_(safeUpdates.pipeline);
+  }
+  const updated = updateJobRecord_(jobId, safeUpdates);
   if (!updated) throw new Error('משרה לא נמצאה.');
   logInfo_('updateJob', 'משרה עודכנה: "' + updated.name + '".');
   return { ok: true, job: updated };
@@ -825,36 +979,23 @@ function getSettings() {
     criteria: criteria.criteria,
     apiKeyConfigured: !!apiKey,
     apiKeyMasked: apiKey ? ('•'.repeat(Math.max(0, apiKey.length - 4)) + apiKey.slice(-4)) : '',
-    twilioConfigured: !!(CONFIG.TWILIO_ACCOUNT_SID && CONFIG.TWILIO_AUTH_TOKEN && CONFIG.TWILIO_PHONE_NUMBER),
-    twilioAccountSid: CONFIG.TWILIO_ACCOUNT_SID,
-    twilioPhoneNumber: CONFIG.TWILIO_PHONE_NUMBER,
-    twilioAuthTokenMasked: CONFIG.TWILIO_AUTH_TOKEN ? ('•'.repeat(Math.max(0, CONFIG.TWILIO_AUTH_TOKEN.length - 4)) + CONFIG.TWILIO_AUTH_TOKEN.slice(-4)) : ''
+    allowedHrEmails: CONFIG.ALLOWED_HR_EMAILS,
+    ownerEmail: Session.getEffectiveUser().getEmail(),
+    meetingDurationMinutes: CONFIG.MEETING_DURATION_MINUTES,
+    companyAddressCity: CONFIG.COMPANY_ADDRESS_CITY,
+    companyAddressStreet: CONFIG.COMPANY_ADDRESS_STREET,
+    calendarScanDays: CONFIG.CALENDAR_SCAN_DAYS,
+    systemMode: CONFIG.SYSTEM_MODE,
+    testEmail: CONFIG.TEST_EMAIL,
+    testPhone: CONFIG.TEST_PHONE
   };
-}
-
-/**
- * שומרת את שדות Twilio מהטופס (גם אם עוד לא נלחץ "שמור הגדרות") ומיד בודקת חיבור -
- * כך כפתור "בדוק חיבור" תמיד בודק בדיוק את מה שכתוב בתיבות כרגע, לא ערכים ישנים.
- */
-function saveTwilioAndTest(twilioSettings) {
-  const props = PropertiesService.getScriptProperties();
-  const toSave = {};
-  if (twilioSettings.accountSid !== undefined) toSave.TWILIO_ACCOUNT_SID = twilioSettings.accountSid;
-  if (twilioSettings.phoneNumber !== undefined) toSave.TWILIO_PHONE_NUMBER = twilioSettings.phoneNumber;
-  if (twilioSettings.authToken && twilioSettings.authToken.trim()) {
-    toSave.TWILIO_AUTH_TOKEN = twilioSettings.authToken.trim();
-  }
-  props.setProperties(toSave);
-
-  return testTwilioConnection();
 }
 
 /**
  * שומר הגדרות תפעוליות חדשות ל-Script Properties. newApiKey אופציונלי - אם ריק, המפתח הקיים נשאר.
  * criteriaList - מערך { id, description } - נשמר לקובץ הקריטריונים ב-Drive.
- * twilioSettings אופציונלי - { accountSid, authToken, phoneNumber } - authToken ריק = לא משתנה.
  */
-function saveSettings(settings, criteriaList, newApiKey, twilioSettings) {
+function saveSettings(settings, criteriaList, newApiKey) {
   const props = PropertiesService.getScriptProperties();
 
   if (settings) {
@@ -867,17 +1008,15 @@ function saveSettings(settings, criteriaList, newApiKey, twilioSettings) {
     if (settings.callerPhone !== undefined) toSave.DEFAULT_CALLER_PHONE = settings.callerPhone;
     if (settings.companyName !== undefined) toSave.COMPANY_NAME = settings.companyName;
     if (settings.companyEmail !== undefined) toSave.COMPANY_EMAIL = settings.companyEmail;
+    if (settings.allowedHrEmails !== undefined) toSave.ALLOWED_HR_EMAILS = settings.allowedHrEmails;
+    if (settings.meetingDurationMinutes) toSave.MEETING_DURATION_MINUTES = String(settings.meetingDurationMinutes);
+    if (settings.companyAddressCity !== undefined) toSave.COMPANY_ADDRESS_CITY = settings.companyAddressCity;
+    if (settings.companyAddressStreet !== undefined) toSave.COMPANY_ADDRESS_STREET = settings.companyAddressStreet;
+    if (settings.calendarScanDays) toSave.CALENDAR_SCAN_DAYS = String(settings.calendarScanDays);
+    if (settings.systemMode) toSave.SYSTEM_MODE = settings.systemMode;
+    if (settings.testEmail !== undefined) toSave.TEST_EMAIL = settings.testEmail;
+    if (settings.testPhone !== undefined) toSave.TEST_PHONE = settings.testPhone;
     props.setProperties(toSave);
-  }
-
-  if (twilioSettings) {
-    const twilioToSave = {};
-    if (twilioSettings.accountSid !== undefined) twilioToSave.TWILIO_ACCOUNT_SID = twilioSettings.accountSid;
-    if (twilioSettings.phoneNumber !== undefined) twilioToSave.TWILIO_PHONE_NUMBER = twilioSettings.phoneNumber;
-    if (twilioSettings.authToken && twilioSettings.authToken.trim()) {
-      twilioToSave.TWILIO_AUTH_TOKEN = twilioSettings.authToken.trim();
-    }
-    props.setProperties(twilioToSave);
   }
 
   if (criteriaList && criteriaList.length) {

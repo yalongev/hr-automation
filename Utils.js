@@ -230,6 +230,24 @@ function getActingUserEmail_() {
   }
 }
 
+/**
+ * בודקת האם המייל הנתון מורשה לצפות בדשבורד. הבעלים (מי שפרס את הפרויקט, ר'
+ * Session.getEffectiveUser) תמיד מורשה אוטומטית; מעבר לזה - צריך להיות ברשימת
+ * CONFIG.ALLOWED_HR_EMAILS (⚙ הגדרות). קריטית כשהרשאת הפריסה עוברת ל-"Anyone" -
+ * שם גוגל כבר לא מסננת כלום ברמת הפריסה עצמה, וההגנה חייבת להיות כאן בקוד (ר' doGet ב-WebApp.gs).
+ */
+function isAllowedHrUser_(email) {
+  if (!email) return false;
+  try {
+    const owner = Session.getEffectiveUser().getEmail();
+    if (owner && email.toLowerCase() === owner.toLowerCase()) return true;
+  } catch (e) { /* ignore */ }
+
+  const csv = CONFIG.ALLOWED_HR_EMAILS || '';
+  const list = csv.split(',').map(function(s) { return s.trim().toLowerCase(); }).filter(Boolean);
+  return list.indexOf(email.toLowerCase()) !== -1;
+}
+
 // ---------- DB המשרות (Google Sheets, אותו קובץ Spreadsheet כמו "מועמדים") ----------
 /**
  * כל משרה פתוחה: שם/תיאור/פרסום/תנאי סף ייעודיים/פעיל-לא פעיל עם תאריכי התחלה-סיום/
@@ -368,6 +386,65 @@ function isJobEffectivelyActive_(job) {
 
 function getEffectivelyActiveJobs_() {
   return getAllJobs_().filter(isJobEffectivelyActive_);
+}
+
+/**
+ * ברירת מחדל לשלב בתהליך משרה (טלפון/פגישה) - autoTrigger=false ו-slotMode="manual" כברירת
+ * מחדל, כדי שמשרה חדשה תתנהג בדיוק כמו התהליך הישן (HR יוזם הכל ידנית) עד שמישהו יפעיל
+ * אחרת. location רלוונטי רק לשלב הפגישה (isMeeting=true).
+ */
+function defaultPipelineStage_(isMeeting) {
+  const stage = {
+    enabled: false,
+    autoTrigger: false,
+    performerName: '',
+    performerPhone: '',
+    performerEmail: '',
+    slotMode: 'manual', // 'manual' | 'calendar'
+    retryCount: 2
+  };
+  if (isMeeting) stage.location = '';
+  return stage;
+}
+
+function defaultJobPipeline_() {
+  return {
+    phoneStage: defaultPipelineStage_(false),
+    meetingStage: defaultPipelineStage_(true)
+  };
+}
+
+/**
+ * מנקה/מוודא קלט שלב פייפליין שהגיע מהדשבורד - לא סומכים על קלט גולמי מהלקוח בכתיבה
+ * ל-Sheet. שדות חסרים/לא תקינים נופלים לברירת המחדל של defaultPipelineStage_.
+ */
+function sanitizePipelineStage_(input, isMeeting) {
+  const base = defaultPipelineStage_(isMeeting);
+  if (!input || typeof input !== 'object') return base;
+
+  let retryCount = Number(input.retryCount);
+  if (!Number.isFinite(retryCount)) retryCount = base.retryCount;
+  retryCount = Math.max(0, Math.min(10, retryCount));
+
+  const out = {
+    enabled: !!input.enabled,
+    autoTrigger: !!input.autoTrigger,
+    performerName: String(input.performerName || '').trim(),
+    performerPhone: String(input.performerPhone || '').trim(),
+    performerEmail: String(input.performerEmail || '').trim(),
+    slotMode: input.slotMode === 'calendar' ? 'calendar' : 'manual',
+    retryCount: retryCount
+  };
+  if (isMeeting) out.location = String(input.location || '').trim();
+  return out;
+}
+
+function sanitizeJobPipeline_(input) {
+  input = input || {};
+  return {
+    phoneStage: sanitizePipelineStage_(input.phoneStage, false),
+    meetingStage: sanitizePipelineStage_(input.meetingStage, true)
+  };
 }
 
 /**
